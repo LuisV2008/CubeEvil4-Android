@@ -1093,6 +1093,12 @@ void re4ipc_set_leon_jacket(int on)
     post(kLeonJacket, on ? 1 : 0, 0, 0);
 }
 
+// "First person" (1.1.8): the eye height and the forward offset to the core process, no reply
+void re4ipc_set_first_person_view(int height, int forward)
+{
+    post(kFirstPersonView, height, forward, 0);
+}
+
 void re4ipc_set_gentle_qte(int on)
 {
     post(kSetGentleQte, on ? 1 : 0, 0, 0);

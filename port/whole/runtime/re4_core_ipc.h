@@ -89,6 +89,7 @@ enum MsgType : uint32_t {
     kRtShadows = 46,       // -> a = the real-time shadows the core knows (re4_core_rt_shadows; an older core process
                            // replies -1 "unknown command")
     kBodyTurn = 47,        // a = Leon's turn in radians as float bits (no reply; re4_core_body_turn, 1.0)
+    kFirstPersonView = 65,  // a = eye height, b = forward offset ("First person", no reply; re4_core_set_first_person_view, 1.1.8)
     kLeonJacket = 48,      // a = on: the cheat "Leon's jacket" (no reply; re4_core_set_leon_jacket, 1.0)
     kPhotoInput = 53,      // a, b, c = the free camera's input (no reply; re4_core_photo_input, 1.1.0)
     kPhotoMode = 52,       // a = op (1 on, 0 off, 2 mask), b = the mask (no reply; re4_core_photo_mode, 1.1.0)

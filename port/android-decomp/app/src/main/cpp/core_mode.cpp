@@ -128,6 +128,7 @@ struct CoreApi {
   void (*setEnemyRandom)(int){};  // optional (cores since 12.11.2026, 0.99.12): the cheat "Random enemies"
   void (*setMoreEnemies)(int){};  // optional (cores since 1.1.0): the cheat "More enemies"
   void (*setGentleQte)(int){};    // optional (cores since 14.11.2026, 0.99.15): "Gentler QTEs"
+  void (*setFirstPersonView)(int, int){};   // optional (1.1.8): "First person" eye height and forward offset
   void (*setLeonJacket)(int){};   // optional (cores since 17.11.2026, 1.0): the cheat "Leon's jacket"
   void (*mouseMenu)(float, float, int){};  // optional (cores since 1.1.0): the mouse in the game's menus
   void (*quickReload)(void){};    // optional (cores since 1.1.0): one reload without the aim
@@ -493,6 +494,7 @@ void loadCore(JNIEnv *env) {
   api.setMoreEnemies = reinterpret_cast<void (*)(int)>(dlsym(api.main, "re4_core_set_more_enemies"));
   api.setGentleQte = reinterpret_cast<void (*)(int)>(dlsym(api.main, "re4_core_set_gentle_qte"));
   api.setLeonJacket = reinterpret_cast<void (*)(int)>(dlsym(api.main, "re4_core_set_leon_jacket"));
+  api.setFirstPersonView = reinterpret_cast<void (*)(int, int)>(dlsym(api.main, "re4_core_set_first_person_view"));
   api.mouseMenu = reinterpret_cast<void (*)(float, float, int)>(dlsym(api.main, "re4_core_mouse_menu"));
   api.quickReload = reinterpret_cast<void (*)(void)>(dlsym(api.main, "re4_core_quick_reload"));
   api.quickWeapon = reinterpret_cast<int (*)(int, char *, int, int *)>(dlsym(api.main, "re4_core_quick_weapon"));
@@ -1170,6 +1172,9 @@ std::atomic<int> optBloody{0};
 std::atomic<int> optRapidFire{0};
 // "First person" (CoreBridge.setFirstPerson, 1.1.8): bit 31 of the aim bits (runtime/first_person.cpp)
 std::atomic<int> optFirstPerson{0};
+// "First person" (1.1.8): eye height and forward offset in game units, sent with the aim settings
+std::atomic<int> optFpHeight{1700};
+std::atomic<int> optFpForward{250};
 // the cheats "All weapons" / "All tune-ups at the merchant" (CoreBridge.setMerchantAll, 1.1.3): bits 6/7 of the aim bits
 // (runtime/cheats.cpp re4_merchant_all, patch 0259)
 std::atomic<int> optMerchant{0};
@@ -2933,6 +2938,15 @@ bool drawGx() {
       api.setAim(aim);
       aimSent = aim;
     }
+    {
+      static int fpHeightSent = -1, fpForwardSent = -1;  // "First person" (1.1.8)
+      const int fpHeight = optFpHeight.load(), fpForward = optFpForward.load();
+      if (api.setFirstPersonView && (fpHeight != fpHeightSent || fpForward != fpForwardSent)) {
+        api.setFirstPersonView(fpHeight, fpForward);
+        fpHeightSent = fpHeight;
+        fpForwardSent = fpForward;
+      }
+    }
     const int sound = optSound.load();
     if (api.setSoundVolume && sound != soundSent) {
       api.setSoundVolume(sound);
@@ -3523,6 +3537,7 @@ void useCoreProcess(const std::string &why) {
   api.setMoreEnemies = re4ipc_set_more_enemies;
   api.setGentleQte = re4ipc_set_gentle_qte;
   api.setLeonJacket = re4ipc_set_leon_jacket;
+  api.setFirstPersonView = re4ipc_set_first_person_view;
   api.mouseMenu = re4ipc_mouse_menu;
   api.quickReload = re4ipc_quick_reload;
   api.quickWeapon = re4ipc_quick_weapon;
@@ -4494,6 +4509,12 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_zoom(JNIEnv 
 
 // The cheat "Random enemies" (CoreMenu): its seed, 0 off (cores since 12.11.2026, 0.99.12; older ones: nothing).
 // The cheat "Leon's jacket" (1.0, CoreMenu's "Costumes"; runtime/cheats.cpp)
+// "First person" (1.1.8, Controls): eye height and forward offset in game units.
+extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setFirstPersonView(JNIEnv *, jclass, jint height, jint forward) {
+  optFpHeight.store(std::clamp(static_cast<int>(height), 1000, 2500));
+  optFpForward.store(std::clamp(static_cast<int>(forward), 0, 800));
+}
+
 extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setLeonJacket(JNIEnv *, jclass, jboolean on) {
   if (api.setLeonJacket) api.setLeonJacket(on ? 1 : 0);
 }

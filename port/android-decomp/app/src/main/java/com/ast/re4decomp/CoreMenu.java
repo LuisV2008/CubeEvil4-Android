@@ -1577,6 +1577,19 @@ final class CoreMenu extends Dialog {
           input.edit().putInt(CoreActivity.LASER_COLOUR, colour).apply();
           CoreBridge.setLaserColour(colour);
         });
+    // "First person" (1.1.8): the eye height and how far ahead of Leon the camera sits, in five steps each
+    into = buttonsRow(labelledOptions(R.string.ingame_fp_height));
+    rowChoices(new String[] {"1", "2", "3", "4", "5"}, new int[] {1400, 1550, 1700, 1850, 2000},
+        input.getInt(CoreActivity.FP_HEIGHT, 1700), 5, fpHeightValue -> {
+          input.edit().putInt(CoreActivity.FP_HEIGHT, fpHeightValue).apply();
+          CoreBridge.setFirstPersonView(fpHeightValue, input.getInt(CoreActivity.FP_FORWARD, 250));
+        });
+    into = buttonsRow(labelledOptions(R.string.ingame_fp_forward));
+    rowChoices(new String[] {"1", "2", "3", "4", "5"}, new int[] {0, 125, 250, 375, 500},
+        input.getInt(CoreActivity.FP_FORWARD, 250), 5, fpForwardValue -> {
+          input.edit().putInt(CoreActivity.FP_FORWARD, fpForwardValue).apply();
+          CoreBridge.setFirstPersonView(input.getInt(CoreActivity.FP_HEIGHT, 1700), fpForwardValue);
+        });
     help(R.string.ingame_far_camera_help); help(R.string.ingame_fov_help);
     // the button mapping in a section of its own (the fourth menu round): "Map buttons and keys", the side label "Assign"
     heading(R.string.ingame_mapping_section);
