@@ -38,11 +38,22 @@ void re4_core_set_first_person_view(int height, int packed)
     re4_log("first person: eye height %d, forward %d, hide %d", height, packed % 1000, packed / 1000);
 }
 
-void re4_first_person(Vec* campos, Vec* target)
+void re4_first_person(Vec* campos, Vec* target, f32* walkRatio)
 {
+    static bool changed = false;
+    static f32 saved = 0.0f;
     if (!gOn.load(std::memory_order_relaxed) || !pPL) {
+        if (changed) {
+            *walkRatio = saved;  // the game's own smoothing comes back
+            changed = false;
+        }
         return;
     }
+    if (!changed) {
+        saved = *walkRatio;
+        changed = true;
+    }
+    *walkRatio = 0.0f;  // no camera lag while Leon moves
     const float dx = target->x - campos->x;
     const float dy = target->y - campos->y;
     const float dz = target->z - campos->z;
