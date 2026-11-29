@@ -1582,13 +1582,19 @@ final class CoreMenu extends Dialog {
     rowChoices(new String[] {"1", "2", "3", "4", "5"}, new int[] {1400, 1550, 1700, 1850, 2000},
         input.getInt(CoreActivity.FP_HEIGHT, 1700), 5, fpHeightValue -> {
           input.edit().putInt(CoreActivity.FP_HEIGHT, fpHeightValue).apply();
-          CoreBridge.setFirstPersonView(fpHeightValue, input.getInt(CoreActivity.FP_FORWARD, 250));
+          CoreBridge.setFirstPersonView(fpHeightValue, input.getInt(CoreActivity.FP_FORWARD, 250) + 1000 * input.getInt(CoreActivity.FP_HIDE, 0));
         });
     into = buttonsRow(labelledOptions(R.string.ingame_fp_forward));
     rowChoices(new String[] {"1", "2", "3", "4", "5"}, new int[] {0, 125, 250, 375, 500},
         input.getInt(CoreActivity.FP_FORWARD, 250), 5, fpForwardValue -> {
           input.edit().putInt(CoreActivity.FP_FORWARD, fpForwardValue).apply();
-          CoreBridge.setFirstPersonView(input.getInt(CoreActivity.FP_HEIGHT, 1700), fpForwardValue);
+          CoreBridge.setFirstPersonView(input.getInt(CoreActivity.FP_HEIGHT, 1700), fpForwardValue + 1000 * input.getInt(CoreActivity.FP_HIDE, 0));
+        });
+    into = buttonsRow(labelledOptions(R.string.ingame_fp_hide));
+    rowChoices(new String[] {"0", "1", "2", "3", "4"}, new int[] {0, 1, 2, 3, 4},
+        input.getInt(CoreActivity.FP_HIDE, 0), 5, fpHideValue -> {
+          input.edit().putInt(CoreActivity.FP_HIDE, fpHideValue).apply();
+          CoreBridge.setFirstPersonView(input.getInt(CoreActivity.FP_HEIGHT, 1700), input.getInt(CoreActivity.FP_FORWARD, 250) + 1000 * fpHideValue);
         });
     help(R.string.ingame_far_camera_help); help(R.string.ingame_fov_help);
     // the button mapping in a section of its own (the fourth menu round): "Map buttons and keys", the side label "Assign"

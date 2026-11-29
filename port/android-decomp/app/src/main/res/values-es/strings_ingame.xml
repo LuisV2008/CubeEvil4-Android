@@ -660,4 +660,5 @@
     <string name="ingame_first_person_help">Primera persona: la cámara se coloca a la altura de los ojos de Leon al caminar y apuntar. Experimental: la cabeza puede verse o cortarse. Las escenas no cambian.</string>
     <string name="ingame_fp_height">Primera persona: altura de los ojos (1 baja, 5 alta)</string>
     <string name="ingame_fp_forward">Primera persona: cámara adelante (1 cerca, 5 lejos)</string>
+    <string name="ingame_fp_hide">Primera persona: ocultar cabeza y pelo (0 no, 4 oculta más)</string>
 </resources>

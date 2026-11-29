@@ -264,6 +264,7 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
   /** "First person" eye height and forward offset (1.1.8, INPUT_PREFS), game units. */
   static final String FP_HEIGHT = "fpHeight";
   static final String FP_FORWARD = "fpForward";
+  static final String FP_HIDE = "fpHide";
   /** "More enemies" (1.1.0, GAME_PREFS; CoreBridge.setMoreEnemies): its seed, 0 off. */
   static final String MORE_ENEMIES = "moreEnemiesSeed";
   private static final int REQUEST_EXPORT_ALL = 2, REQUEST_IMPORT = 3, REQUEST_REPORT = 4, REQUEST_TEXTURES = 5,
@@ -718,7 +719,7 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
       if (bloody) Log.i(TAG, "cheats: bloody mode on");
       CoreBridge.setBloody(bloody);
       CoreBridge.setFirstPerson(getSharedPreferences(GAME_PREFS, MODE_PRIVATE).getBoolean(FIRSTPERSON, false));
-      CoreBridge.setFirstPersonView(getSharedPreferences(INPUT_PREFS, MODE_PRIVATE).getInt(FP_HEIGHT, 1700), getSharedPreferences(INPUT_PREFS, MODE_PRIVATE).getInt(FP_FORWARD, 250));
+      CoreBridge.setFirstPersonView(getSharedPreferences(INPUT_PREFS, MODE_PRIVATE).getInt(FP_HEIGHT, 1700), getSharedPreferences(INPUT_PREFS, MODE_PRIVATE).getInt(FP_FORWARD, 250) + 1000 * getSharedPreferences(INPUT_PREFS, MODE_PRIVATE).getInt(FP_HIDE, 0));
       int merchant = merchantBits(getSharedPreferences(GAME_PREFS, MODE_PRIVATE));
       if (merchant != 0) Log.i(TAG, "cheats: merchant bits " + merchant);
       CoreBridge.setMerchantAll(merchant);

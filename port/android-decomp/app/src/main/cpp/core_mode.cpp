@@ -4512,7 +4512,7 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_zoom(JNIEnv 
 // "First person" (1.1.8, Controls): eye height and forward offset in game units.
 extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setFirstPersonView(JNIEnv *, jclass, jint height, jint forward) {
   optFpHeight.store(std::clamp(static_cast<int>(height), 1000, 2500));
-  optFpForward.store(std::clamp(static_cast<int>(forward), 0, 800));
+  optFpForward.store(std::clamp(static_cast<int>(forward), 0, 4999));
 }
 
 extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setLeonJacket(JNIEnv *, jclass, jboolean on) {
