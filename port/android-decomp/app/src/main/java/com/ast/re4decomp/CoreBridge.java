@@ -150,6 +150,7 @@ public final class CoreBridge {
   public static native void setBloody(boolean on);
   /** "First person" (1.1.8, Cheats & Mods; runtime/first_person.cpp). */
   public static native void setFirstPerson(boolean on);
+  public static native void setSurvival(boolean on);
   /** "First person" (1.1.8): the eye height and the forward offset in game units. */
   public static native void setFirstPersonView(int height, int forward);
   /** "Rapid fire" (1.1.6, Controls): the guns of every playable character fire twice as fast (patch 0263,

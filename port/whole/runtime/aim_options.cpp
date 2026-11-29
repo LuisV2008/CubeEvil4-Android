@@ -215,8 +215,15 @@ extern "C" {
 // (1.1.3, runtime/bloody.cpp, patch 0258), bits 24..29
 // "Field of view" (degrees + 32; 0.98.4), bit 30 "Rapid fire" (1.1.6, runtime/rapid_fire.cpp, patch 0263), bit 31
 // "Knife parry" (1.1.8, runtime/parry.cpp, patch 0264). Any thread.
+static std::atomic<int> gSurvival(0);  // "Survival" in The Mercenaries, bit 17 of the aim bits
+int re4_survival(void)
+{
+    return gSurvival.load(std::memory_order_relaxed);
+}
+
 void re4_aim_set(int bits)
 {
+    gSurvival.store((bits >> 17) & 1);
     re4_rapid_fire_set((bits >> 30) & 1);
     re4_rapid_knife_set((bits >> 19) & 1);
     re4_parry_set((bits >> 31) & 1);

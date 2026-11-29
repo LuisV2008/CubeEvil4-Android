@@ -1174,6 +1174,8 @@ std::atomic<int> optBloody{0};
 std::atomic<int> optRapidFire{0};
 // "First person" (CoreBridge.setFirstPerson, 1.1.8): bit 18 of the aim bits (runtime/first_person.cpp)
 std::atomic<int> optFirstPerson{0};
+// "Survival" in The Mercenaries: bit 17 of the aim bits
+std::atomic<int> optSurvival{0};
 // "First person" (1.1.8): eye height and forward offset in game units, sent with the aim settings
 std::atomic<int> optFpHeight{1700};
 std::atomic<int> optFpForward{250};
@@ -2940,6 +2942,7 @@ bool drawGx() {
                     | ((optRapidFire.load() & 2) ? 1 << 19 : 0)        // bit 19 ... for the knife (1.1.8)
                     | (optKnifeParry.load() ? static_cast<int>(0x80000000u) : 0)  // bit 31 "Knife parry" (1.1.8)
                     | (optFirstPerson.load() ? 1 << 18 : 0)           // bit 18 "First person"
+                    | (optSurvival.load() ? 1 << 17 : 0)              // bit 17 "Survival"
                     | (optMerchant.load() & 3) << 6                    // bits 6/7 the merchant cheats (1.1.3)
                     | (optFov.load() + 32) << 24;                     // bits 24.. "Field of view" (patch 0205)
     if (api.setAim && aim != aimSent) {
@@ -4169,6 +4172,10 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setMinimapPi
 }
 
 // "First person" (1.1.8, Cheats & Mods): bit 18 of the aim bits.
+extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setSurvival(JNIEnv *, jclass, jboolean on) {
+  optSurvival.store(on == JNI_TRUE ? 1 : 0);
+}
+
 extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setFirstPerson(JNIEnv *, jclass, jboolean on) {
   const int want = on == JNI_TRUE ? 1 : 0;
   if (optFirstPerson.exchange(want) != want) LOG("first person: %s (the menu)", want ? "on" : "off");

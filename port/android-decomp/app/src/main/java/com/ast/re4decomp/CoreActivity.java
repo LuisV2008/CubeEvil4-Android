@@ -274,6 +274,7 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
   static final String BLOODY = "bloodyMode";
   /** "First person" (1.1.8, GAME_PREFS): off by default. */
   static final String FIRSTPERSON = "firstPersonMode";
+  static final String MERC_SURVIVAL = "mercSurvival";
   /** "First person" eye height and forward offset (1.1.8, INPUT_PREFS), game units. */
   static final String FP_HEIGHT = "fpHeight";
   static final String FP_FORWARD = "fpForward";
@@ -738,6 +739,7 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
       if (bloody) Log.i(TAG, "cheats: bloody mode on");
       CoreBridge.setBloody(bloody);
       CoreBridge.setFirstPerson(getSharedPreferences(GAME_PREFS, MODE_PRIVATE).getBoolean(FIRSTPERSON, false));
+      CoreBridge.setSurvival(getSharedPreferences(GAME_PREFS, MODE_PRIVATE).getBoolean(MERC_SURVIVAL, false));
       CoreBridge.setFirstPersonView(getSharedPreferences(INPUT_PREFS, MODE_PRIVATE).getInt(FP_HEIGHT, 1700), getSharedPreferences(INPUT_PREFS, MODE_PRIVATE).getInt(FP_FORWARD, 250) + 1000 * getSharedPreferences(INPUT_PREFS, MODE_PRIVATE).getInt(FP_HIDE, 0));
       int merchant = merchantBits(getSharedPreferences(GAME_PREFS, MODE_PRIVATE));
       if (merchant != 0) Log.i(TAG, "cheats: merchant bits " + merchant);
@@ -1658,6 +1660,11 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
       g.edit().putBoolean(weapons ? MERCHANT_WEAPONS : MERCHANT_TUNES, on).apply();
       Log.i(TAG, "cheats: all " + (weapons ? "weapons" : "tune-ups") + " at the merchant " + (on ? "on" : "off"));
       CoreBridge.setMerchantAll(merchantBits(g));
+    }
+
+    @Override public void survivalChanged(boolean on) {
+      getSharedPreferences(GAME_PREFS, MODE_PRIVATE).edit().putBoolean(MERC_SURVIVAL, on).apply();
+      CoreBridge.setSurvival(on);
     }
 
     @Override public void firstPersonChanged(boolean on) {

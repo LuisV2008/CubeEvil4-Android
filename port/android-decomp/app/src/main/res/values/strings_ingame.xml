@@ -686,6 +686,8 @@
     <string name="ingame_act_prev_weapon">Previous Weapon</string>
     <string name="ingame_first_person">First person</string>
     <string name="ingame_first_person_help">First person: the camera sits at the eyes of Leon while you walk and aim. Experimental: the head may show or clip. Cutscenes are unchanged.</string>
+    <string name="ingame_survival">Survival (Mercenaries)</string>
+    <string name="ingame_survival_help">Survival: in The Mercenaries the clock stops and Ganados keep coming. The game ends when you die. Experimental.</string>
     <string name="ingame_fp_height">First person: eye height (1 low, 5 high)</string>
     <string name="ingame_fp_forward">First person: camera forward (1 near, 5 far)</string>
     <string name="ingame_fp_hide">First person: hide (0 nothing, 1 head, 2 to 4 body too)</string>

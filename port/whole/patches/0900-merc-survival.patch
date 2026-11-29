@@ -1,0 +1,189 @@
+--- a/src/game/cockpit.cpp
++++ b/src/game/cockpit.cpp
+@@ -805,6 +805,7 @@
+ 
+ // Per-frame count-down for the mercenaries mode and timed events. The hundredths digits jitter
+ // through a small table so they look busy.
++extern "C" int re4_survival(void); /* port: runtime/aim_options.cpp */
+ void CountDown::move()
+ {
+     f32 tbl[6] = {0.0f, 1.0f, -1.0f, 0.0f, 1.5f, -0.5f};
+@@ -833,7 +834,8 @@
+         m_frame += pG->time_bonus * 30;
+         pG->time_bonus = 0;
+     }
+-    if (!DbgFlagChk(pG, DBG_TIMER_STOP) && !StaFlagChk(pG, STA_SUB_SCRN) && !(m_state & TIMER_STA_PAUSE)) {
++    if (!DbgFlagChk(pG, DBG_TIMER_STOP) && !StaFlagChk(pG, STA_SUB_SCRN) && !(m_state & TIMER_STA_PAUSE) &&
++        !(re4_survival() && SysFlagChk(pG, SYS_OMAKE_ETC_GAME))) {
+         if (m_frame != 0) {
+             m_frame = m_frame - 1;
+         } else {
+--- a/src/st4/r400.cpp
++++ b/src/st4/r400.cpp
+@@ -24,6 +24,7 @@
+ #include "mercenaries.h"
+ #include "rnd.h"
+ #include <string.h>
++extern "C" int re4_survival(void); /* port: runtime/aim_options.cpp */
+ 
+ 
+ // Room 4-00 (D:/Bio4/Prog/r400.cpp): the Mercenaries village; the enemy resets per area, the
+@@ -489,6 +490,18 @@
+     if (chk == 1 && r400_work->cnt > 9) {
+         return 0;
+     }
++    /* port (survival): a used list entry whose enemy is gone may be set again */
++    if (re4_survival() && (pG->Em_list[no].be_flag & 2)) {
++        cEmWrap old;
++        old.setPtr(no, -1, 1);
++        if (old.isAlive() == 0) {
++            pG->Em_list[no].be_flag &= ~2;
++            if (pG->em_list_no >= 0) {
++                u32* row = EM_FLG_ROW(pG->em_list_no);
++                row[(u32) no >> 5] &= ~(0x80000000 >> (no & 31));
++            }
++        }
++    }
+     if (pG->Em_list[no].be_flag & 2) {
+         return 0;
+     }
+--- a/src/st4/r402.cpp
++++ b/src/st4/r402.cpp
+@@ -22,6 +22,7 @@
+ #include "snd.h"
+ #include "db_log.h"
+ #include <string.h>
++extern "C" int re4_survival(void); /* port: runtime/aim_options.cpp */
+ 
+ 
+ // Room 4-02 (D:/Bio4/Prog/r402.cpp): the Mercenaries waterworld; the enemy waves per area (sce_at
+@@ -584,7 +585,7 @@
+ // Respawning slot: sets list entry `list` into slot `no` while fewer than `max` were set; 1 when set.
+ int R402EmSetSubMugen(int no, int list, int* cnt, int max, int findPl)
+ {
+-    if (*cnt < max) {
++    if (re4_survival() || *cnt < max) {
+         if (r402_work->em[no].isAlive() == 0) {
+             R402EmSetSub(no, list, findPl);
+             (*cnt)++;
+--- a/src/st4/r403.cpp
++++ b/src/st4/r403.cpp
+@@ -30,6 +30,7 @@
+ #include "TexRender.h"
+ #include "db_log.h"
+ #include <string.h>
++extern "C" int re4_survival(void); /* port: runtime/aim_options.cpp */
+ 
+ 
+ // Room 4-03 (D:/Bio4/Prog/r403.cpp): the Mercenaries castle; the enemy resets per area, the two
+@@ -216,6 +217,18 @@
+     if (chk == 1 && r403_work->cnt > 9) {
+         return 0;
+     }
++    /* port (survival): a used list entry whose enemy is gone may be set again */
++    if (re4_survival() && (pG->Em_list[no].be_flag & 2)) {
++        cEmWrap old;
++        old.setPtr(no, -1, 1);
++        if (old.isAlive() == 0) {
++            pG->Em_list[no].be_flag &= ~2;
++            if (pG->em_list_no >= 0) {
++                u32* row = EM_FLG_ROW(pG->em_list_no);
++                row[(u32) no >> 5] &= ~(0x80000000 >> (no & 31));
++            }
++        }
++    }
+     if (pG->Em_list[no].be_flag & 2) {
+         return 0;
+     }
+--- a/src/st4/r404.cpp
++++ b/src/st4/r404.cpp
+@@ -29,6 +29,7 @@
+ #include "TexRender.h"
+ #include "db_log.h"
+ #include <string.h>
++extern "C" int re4_survival(void); /* port: runtime/aim_options.cpp */
+ 
+ 
+ // Room 4-04 (D:/Bio4/Prog/r404.cpp): the Mercenaries castle courtyard; the enemy waves per area, the
+@@ -278,6 +279,18 @@
+     if (re4_disc_retail() && (PlGetStatus() & 0x40000)) {
+         return 0;
+     }
++    /* port (survival): a used list entry whose enemy is gone may be set again */
++    if (re4_survival() && (pG->Em_list[no].be_flag & 2)) {
++        cEmWrap old;
++        old.setPtr(no, -1, 1);
++        if (old.isAlive() == 0) {
++            pG->Em_list[no].be_flag &= ~2;
++            if (pG->em_list_no >= 0) {
++                u32* row = EM_FLG_ROW(pG->em_list_no);
++                row[(u32) no >> 5] &= ~(0x80000000 >> (no & 31));
++            }
++        }
++    }
+     cEmWrap em;
+     if (!(pG->Em_list[no].be_flag & 2)) {
+         em.setEm(no, -1, 1, 1, 1);
+@@ -527,7 +540,7 @@
+     for (;;) {
+         if (SceAtHitCheck(8) == 1) {
+             r404_setEm6();
+-            if (r404_work->cnt6 > 0xE) {
++            if (!re4_survival() && r404_work->cnt6 > 0xE) {
+                 break;
+             }
+         }
+@@ -541,7 +554,7 @@
+     for (;;) {
+         if (SceAtHitCheck(9) == 1) {
+             r404_setEm1_4();
+-            if (r404_work->cnt1_4 > 0xE) {
++            if (!re4_survival() && r404_work->cnt1_4 > 0xE) {
+                 break;
+             }
+         }
+@@ -555,7 +568,7 @@
+     for (;;) {
+         if (SceAtHitCheck(0xA) == 1) {
+             r404_setEm2_5();
+-            if (r404_work->cnt2_5 > 0xE) {
++            if (!re4_survival() && r404_work->cnt2_5 > 0xE) {
+                 break;
+             }
+         }
+@@ -569,7 +582,7 @@
+     for (;;) {
+         if (SceAtHitCheck(0xC) == 1) {
+             r404_setEm3();
+-            if (r404_work->cnt3 > 0xE) {
++            if (!re4_survival() && r404_work->cnt3 > 0xE) {
+                 break;
+             }
+         }
+@@ -583,7 +596,7 @@
+     for (;;) {
+         if (SceAtHitCheck(0x17) == 1) {
+             r404_setEm13();
+-            if (r404_work->cnt13 > 9) {
++            if (!re4_survival() && r404_work->cnt13 > 9) {
+                 break;
+             }
+         }
+@@ -597,7 +610,7 @@
+     for (;;) {
+         if (SceAtHitCheck(0x16) == 1) {
+             r404_setEm14();
+-            if (r404_work->cnt14 > 0xE) {
++            if (!re4_survival() && r404_work->cnt14 > 0xE) {
+                 break;
+             }
+         }
+@@ -611,7 +624,7 @@
+     for (;;) {
+         if (SceAtHitCheck(0x18) == 1) {
+             r404_setEm15();
+-            if (r404_work->cnt15 > 0xE) {
++            if (!re4_survival() && r404_work->cnt15 > 0xE) {
+                 break;
+             }
+         }
