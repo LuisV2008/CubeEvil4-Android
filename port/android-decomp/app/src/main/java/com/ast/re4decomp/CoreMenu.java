@@ -1962,6 +1962,7 @@ final class CoreMenu extends Dialog {
     MenuLayout.Buttons custom = buttonsRow(labelledOptions(R.string.ingame_custom_music));
     toggle(custom, R.string.ingame_custom_music, graphics.getBoolean("customMusic", false),
         on -> graphics.edit().putBoolean("customMusic", on).apply());
+    help(R.string.ingame_custom_music_help);
   }
   /** A percentage as the volumes' sliders: `min` .. `max` in steps of 5 from `now`, each move to `moved`. */
   private void percentSlider(MenuLayout.Buttons row, int label, int min, int max, int now, Changed<Integer> moved) {

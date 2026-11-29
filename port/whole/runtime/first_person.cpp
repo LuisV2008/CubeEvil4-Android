@@ -6,6 +6,7 @@
 #include "global.h"
 #include "player.h"
 #include "pl_body.h"
+#include "model.h"
 
 #include <atomic>
 #include <math.h>
@@ -17,7 +18,7 @@ namespace {
 std::atomic<int> gOn(0);
 std::atomic<int> gHeight(1700);  // game units above Leon's position
 std::atomic<int> gForward(250);  // game units ahead of Leon along the horizontal viewing direction
-std::atomic<int> gHide(0);       // 0 off; 1 or more: Leon's head, hair and eyes are not drawn
+std::atomic<int> gHide(0);       // 0 off; 1: Leon's head, hair and eyes are not drawn; 2 or more: his body too
 u32 gCameraFrame = 0;            // pG->Frame_cnt of the last first-person camera frame
 bool gCameraSeen = false;
 }  // namespace
@@ -77,17 +78,30 @@ void re4_first_person(Vec* campos, Vec* target, f32* walkRatio)
     target->z = campos->z + dz;
 }
 
-// trans.cpp, while a model is drawn: 1 for Leon's own head, hair and eye models while the first-person camera runs.
-// Only those three models: the body, the hands and the weapon are drawn as always. In cutscenes and other cameras
-// re4_first_person is not called, so the head comes back by itself.
+// trans.cpp, while a model is drawn: 1 for a model of Leon's own that the first-person camera leaves out. Step 1: his
+// head, hair and eyes. Step 2 and more: every model of his own except the two hands and the knife, so aiming or
+// looking down shows no body; the weapon is an object of its own and is always drawn. In cutscenes and other cameras
+// re4_first_person is not called, so everything comes back by itself.
 int re4_first_person_hidden(const void* info)
 {
-    if (!gOn.load(std::memory_order_relaxed) || gHide.load(std::memory_order_relaxed) <= 0 || !gCameraSeen ||
-        pG->Frame_cnt - gCameraFrame > 2 || !pPL || !pPL->Body) {
+    const int step = gHide.load(std::memory_order_relaxed);
+    if (!gOn.load(std::memory_order_relaxed) || step <= 0 || !gCameraSeen || pG->Frame_cnt - gCameraFrame > 2 || !info ||
+        !pPL || !pPL->Body) {
         return 0;
     }
     const cPlBody* body = pPL->Body;
-    return info && (info == body->m_pFace || info == body->m_pHead || info == body->m_pHair);
+    if (info == body->m_pFace || info == body->m_pHead || info == body->m_pHair) {
+        return 1;
+    }
+    if (step < 2 || info == body->m_pHandR || info == body->m_pHandL || info == body->m_pKnife) {
+        return 0;
+    }
+    for (const cModelInfo* own = pPL->pModelInfo; own; own = own->pList) {
+        if (own == info) {
+            return 1;
+        }
+    }
+    return 0;
 }
 
 }  // extern "C"

@@ -28,6 +28,7 @@
 #include "pl_wep.h"
 #include "pl_sub.h"
 #include "joy.h"
+#include "main.h"
 
 #include <math.h>
 #include <stdlib.h>
@@ -39,6 +40,9 @@ extern cEm* pSUB;
 extern "C" void re4_log(const char* fmt, ...);
 extern "C" void re4_add_frame_hook(void (*hook)(unsigned));
 extern "C" long re4_trace_free_at(void);  // runtime/state_trace.cpp
+extern "C" int re4_run_held(int held);                // runtime/aim_options.cpp ("Always run")
+extern "C" float re4_move_aim_run_stride(void);       // runtime/move_aim_legs.cpp
+int joyKamae();                                       // the aim key held (game)
 
 namespace {
 
@@ -52,6 +56,7 @@ bool gToldWhyNot;     // (the log: once why a stick did not move him)
 // this frame's move for the legs (move_aim_legs.cpp, after his routine): x right, y forward (the stick's direction),
 // the speed in units a frame; gMovedNow false when the hook did not move him
 bool gMovedNow;
+bool gRunning;  // this frame's move is a run (reloading, villageNight4)
 float gMoveX, gMoveY, gMoveSpeed;
 
 // RE4_TEST_MOVE_AIM="x,y,from,to" (frames after the player is free): the app's stick at each game frame from .. to;
@@ -139,6 +144,7 @@ void moveHook(unsigned frame)
         }
     }
     cPlayer* pl = pPL;
+    gRunning = false;
     if (gTrace && freeAt >= 0 && pl && gTraceLines < 6000) {
         gTraceLines++;
         cEm* sub = pSUB;
@@ -152,6 +158,31 @@ void moveHook(unsigned frame)
     float x = value(__atomic_load_n(&gXBits, __ATOMIC_RELAXED));
     float y = value(__atomic_load_n(&gYBits, __ATOMIC_RELAXED));
     if (!(x == x) || !(y == y)) {
+        return;
+    }
+    // Modification (villageNight4): running while reloading, as the game's run routine reads its keys (forward with
+    // the run key, or without it with "Always run"), never with the aim held
+    if (pl && pG && pG->Rno0 == 3 && reloading(pl) && why(pl) == 0 && (Key.on & 1) &&
+        re4_run_held((Key.on & 0x40000000) != 0) && joyKamae() == 0) {
+        if (Key.on & 4) {
+            pl->ang.y -= cPlayer::SPEED_WALK_TURN;
+        }
+        if (Key.on & 8) {
+            pl->ang.y += cPlayer::SPEED_WALK_TURN;
+        }
+        pl->ang.y = LIMIT_ANGLE(pl->ang.y);
+        // the run motion's own stride; about a run's speed until the legs have read it
+        float k = re4_move_aim_run_stride();
+        if (!(k > 60.0f && k < 200.0f)) {
+            k = 115.0f;
+        }
+        pl->pos.x += sinf(pl->ang.y) * k;
+        pl->pos.z += cosf(pl->ang.y) * k;
+        gMovedNow = true;
+        gRunning = true;
+        gMoveX = 0.0f;
+        gMoveY = 1.0f;
+        gMoveSpeed = k;
         return;
     }
     float len = sqrtf(x * x + y * y);
@@ -258,6 +289,12 @@ extern "C" int re4_move_aim_moved(float* x, float* y, float* speed)
     *y = gMoveY;
     *speed = gMoveSpeed;
     return 1;
+}
+
+// 1 when this frame's move is a run
+extern "C" int re4_move_aim_running(void)
+{
+    return gRunning ? 1 : 0;
 }
 
 // 1 while he may move with the aim (the routines of why(): a gun set or firing, the knife held or slashing, no scope)

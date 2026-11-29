@@ -25,7 +25,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-/** "Mi música" (a modification, not part of CubeEvil4): replace the game's music with the player's MP3 / WAV. */
+/** "Custom Music" (a modification, not part of CubeEvil4): replace the game's music with the player's MP3 / WAV. */
 public final class MusicActivity extends Activity {
   private static final int PICK = 71;
   private static final int MAX_MINUTES = 8;
@@ -47,7 +47,7 @@ public final class MusicActivity extends Activity {
     int p = Math.round(16 * getResources().getDisplayMetrics().density);
     body.setPadding(p, p, p, p);
     TextView about = new TextView(this);
-    about.setText("Mi música: reemplaza la música del juego con tus canciones MP3 o WAV. Toca una pista para "
+    about.setText("Custom Music: reemplaza la música del juego con tus canciones MP3 o WAV. Toca una pista para "
         + "escucharla o cambiarla. La canción suena completa y tus discos no se modifican. "
         + "Después cierra la app por completo y ábrela de nuevo.");
     body.addView(about);

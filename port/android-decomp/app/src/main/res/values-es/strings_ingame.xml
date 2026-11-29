@@ -312,6 +312,7 @@
     <string name="ingame_music_volume">Música</string>
     <string name="ingame_effects_volume">Efectos de sonido</string>
     <string name="ingame_volume_help">La música es la música de fondo; los efectos de sonido son todo lo demás (disparos, voces, pasos). Las películas conservan su sonido. Los dos botones apagan del todo la música o los efectos de sonido.</string>
+    <string name="ingame_custom_music_help">Custom music: reproduce tus propias canciones MP3 o WAV en lugar de la música del juego. Elígelas en la pantalla de inicio, con el botón Custom Music. Después de activar o desactivar esta opción, o de cambiar canciones, cierra la app por completo y ábrela de nuevo. Desactívala para oír la música original; tus canciones se conservan. Tus discos del juego no se modifican.</string>
     <string name="ingame_smooth_help">Imágenes intermedias adicionales. La lógica del juego sigue a 30 imágenes/s.</string>
     <string name="ingame_smooth60_uneven">Esta pantalla funciona a %1$d Hz: 60 FPS no se pueden mostrar de forma uniforme y pueden dar tirones. 30 FPS (60 FPS desactivado) van más fluidos aquí.</string>
     <string name="ingame_instant_save">Guardar</string>
@@ -660,7 +661,7 @@
     <string name="ingame_first_person_help">Primera persona: la cámara se coloca a la altura de los ojos de Leon al caminar y apuntar. Experimental: la cabeza puede verse o cortarse. Las escenas no cambian.</string>
     <string name="ingame_fp_height">Primera persona: altura de los ojos (1 baja, 5 alta)</string>
     <string name="ingame_fp_forward">Primera persona: cámara adelante (1 cerca, 5 lejos)</string>
-    <string name="ingame_fp_hide">Primera persona: ocultar cabeza y pelo (0 no, 4 oculta más)</string>
+    <string name="ingame_fp_hide">Primera persona: ocultar (0 nada, 1 cabeza, 2 a 4 también el cuerpo)</string>
     <string name="ingame_cheat_sort">Ordenar maletín</string>
     <string name="ingame_cheat_sort_failed">No se pudo ordenar el maletín: no se cambió nada.</string>
 </resources>

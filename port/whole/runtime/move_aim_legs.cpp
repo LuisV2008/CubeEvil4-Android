@@ -46,6 +46,7 @@ extern "C" void re4_log(const char* fmt, ...);
 extern "C" int re4_move_aim_moved(float* x, float* y, float* speed);
 extern "C" int re4_move_aim_aiming(void);
 extern "C" void re4_move_aim_hook(void);
+extern "C" int re4_move_aim_running(void);
 
 namespace {
 
@@ -62,8 +63,8 @@ inline bool isLeg(int i)
     return i >= kPelvis && i <= kLegLast;
 }
 
-enum { kWalk, kBack, kLayers };
-const char* const kName[kLayers] = {"walk", "back step"};
+enum { kWalk, kBack, kRun, kLayers };
+const char* const kName[kLayers] = {"walk", "back step", "run"};
 
 struct Layer {
     MOTION_INFO w;
@@ -137,7 +138,7 @@ void motionOf(cPlayer* pl, int layer, void** data, void** seq)
 {
     void** t = pl->m_MotTbl;
     const bool dm = dmMotCk() != 0;
-    static const int tbl[kLayers][4] = {{2, 3, 0x61, 0x62}, {8, 9, 0x63, 0x64}};
+    static const int tbl[kLayers][4] = {{2, 3, 0x61, 0x62}, {8, 9, 0x63, 0x64}, {6, 7, 0x65, 0x66}};
     const int* e = tbl[layer];
     *data = dm ? t[e[0]] : t[e[2]];
     *seq = dm ? t[e[1]] : t[e[3]];
@@ -401,6 +402,16 @@ struct Init {
 
 }  // namespace
 
+// The run motion's units a game frame at speed 1 (its stride over its frames); 0 until it was read
+extern "C" float re4_move_aim_run_stride(void)
+{
+    const Layer& L = gL[kRun];
+    if (!L.data || L.w.Seq_frame_num == 0 || L.stride < 1.0f) {
+        return 0.0f;
+    }
+    return L.stride / (float) L.w.Seq_frame_num;
+}
+
 // Patch 0262 (cPlayer::move, after his routine): the legs while he moves with the aim
 void re4_move_aim_legs(cPlayer* pl)
 {
@@ -439,7 +450,7 @@ void re4_move_aim_legs(cPlayer* pl)
         return;
     }
     // the layers wanted: the stick's direction a (0 forward, plus to his right)
-    float want[kLayers] = {0.0f, 0.0f};
+    float want[kLayers] = {0.0f, 0.0f, 0.0f};
     float yaw = 0.0f;   // the legs' direction against his facing (plus: to his right)
     if (moved && v > 0.0f) {
         if (gActual > 0.0f && gActual < v) {
@@ -449,7 +460,10 @@ void re4_move_aim_legs(cPlayer* pl)
         // up to a right angle the walk, beyond it the back step; the pelvis turned towards the direction, at most 45
         // degrees (1.1.6, the project owner's choice "variant 3": pure sideways becomes diagonal steps, the feet slide
         // sideways a little; before, up to 90 degrees)
-        if (aa <= kPi / 2.0f) {
+        if (re4_move_aim_running()) {
+            want[kRun] = 1.0f;
+            yaw = 0.0f;
+        } else if (aa <= kPi / 2.0f) {
             want[kWalk] = 1.0f;
             yaw = a;
         } else {
