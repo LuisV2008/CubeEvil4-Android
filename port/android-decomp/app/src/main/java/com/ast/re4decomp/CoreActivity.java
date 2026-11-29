@@ -1456,7 +1456,7 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
 
     @Override public void checkUpdate(AppUpdate.Listener listener) {
       // the car flavor comes from Google Play, which updates it: no button (UNKNOWN hides it)
-      if (!getResources().getBoolean(R.bool.app_update)) {
+      if (true) {  // villageNight4 (modified version): no check for the original's releases
         listener.checked(AppUpdate.UNKNOWN);
         return;
       }

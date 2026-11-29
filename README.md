@@ -1,3 +1,13 @@
+# villageNight4
+
+Modified, unofficial version by LuisV200, based on **CubeEvil4 by Andiweli**:
+https://github.com/Andiweli/CubeEvil4-Android (license: [port/LICENSE](port/LICENSE))
+
+Changes: custom music, reload button, sort case, first person camera.
+No game files are included. The original README follows.
+
+---
+
 <img width="1000" height="333" alt="image" src="https://github.com/user-attachments/assets/e73dfdba-2372-4a4e-9c7e-b84dc76e619d" />
 
 # CubeEvil4

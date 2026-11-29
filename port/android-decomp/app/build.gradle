@@ -157,7 +157,7 @@ android {
         //   storage of Android 6..10), so no other flavour carries them. Built as sideloadRelease.
         sideload {
             dimension 'engine'
-            applicationId 'com.ast.cubeevil4'
+            applicationId 'com.luisv200.villagenight4'
             versionNameSuffix '-sideload'
             minSdk 24
             ndk { abiFilters 'armeabi-v7a', 'arm64-v8a' }

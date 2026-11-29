@@ -2181,7 +2181,7 @@ final class CoreMenu extends Dialog {
 
   /** The note under "Source and updates": two lines, centred, small and muted as the other help texts. */
   TextView sourceNote() {
-    TextView note = text(s(R.string.ingame_source_only) + "\n" + s(R.string.ingame_source_avoid), 14, false);
+    TextView note = text("villageNight4: modified by LuisV200, based on CubeEvil4 by Andiweli." + "\n" + s(R.string.ingame_source_only) + "\n" + s(R.string.ingame_source_avoid), 14, false);
     note.setGravity(Gravity.CENTER_HORIZONTAL);
     note.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
     note.setPadding(dp(MenuLayout.GAP), dp(4), dp(MenuLayout.GAP), dp(8));
