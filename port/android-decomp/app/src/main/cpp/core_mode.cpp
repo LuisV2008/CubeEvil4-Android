@@ -739,6 +739,7 @@ struct Bench {
 };
 Bench bench;
 std::atomic<int> optDof{-1};  // the menu's depth of field (CoreBridge.setDof: 0 off, 1 light, 2 strong); -1 not set yet
+std::atomic<int> optDofStatic{0};  // its focus (CoreBridge.setDofStatic, 1.1.8): 0 "Dynamic" (the autofocus), 1 "Static"
 std::atomic<int> optFxaa{0};   // the menu's FXAA (CoreBridge.setFxaa)
 std::atomic<int> optSharpen{0};  // the menu's sharpening (CoreBridge.setSharpen: 0 off, 1 light, 2 strong)
 std::atomic<int> optUpscaler{0};  // the menu's upscaler (CoreBridge.setUpscaler: 0 off, 1 SGSR, 2 FSR; 1.1.0)
@@ -1168,13 +1169,16 @@ std::atomic<int> optHealthBars{0};
 std::atomic<int> optStackItems{0};
 // the cheat "Bloody mode" (CoreBridge.setBloody, 1.1.3): bit 23 of the aim bits (runtime/bloody.cpp, patch 0258)
 std::atomic<int> optBloody{0};
-// "Rapid fire" (CoreBridge.setRapidFire, 1.1.6, Controls): bit 30 of the aim bits (runtime/rapid_fire.cpp, patch 0263)
+// "Rapid fire" (CoreBridge.setRapidFire, 1.1.6, Controls): bit 30 of the aim bits (runtime/rapid_fire.cpp, patch 0263);
+// since 1.1.8 a mode, bit 0 the guns (aim bit 30), bit 1 the knife (aim bit 19, patch 0265)
 std::atomic<int> optRapidFire{0};
-// "First person" (CoreBridge.setFirstPerson, 1.1.8): bit 31 of the aim bits (runtime/first_person.cpp)
+// "First person" (CoreBridge.setFirstPerson, 1.1.8): bit 18 of the aim bits (runtime/first_person.cpp)
 std::atomic<int> optFirstPerson{0};
 // "First person" (1.1.8): eye height and forward offset in game units, sent with the aim settings
 std::atomic<int> optFpHeight{1700};
 std::atomic<int> optFpForward{250};
+// "Knife parry" (CoreBridge.setKnifeParry, 1.1.8, Controls): bit 31 of the aim bits (runtime/parry.cpp, patch 0264)
+std::atomic<int> optKnifeParry{0};
 // the cheats "All weapons" / "All tune-ups at the merchant" (CoreBridge.setMerchantAll, 1.1.3): bits 6/7 of the aim bits
 // (runtime/cheats.cpp re4_merchant_all, patch 0259)
 std::atomic<int> optMerchant{0};
@@ -2658,6 +2662,7 @@ bool drawGx() {
   gx->SetFlares(optFlares.load() != 0 || flaresEnv);
   gx->SetFlareHalos(optFlares.load() != 1);
   gx->SetDofStrong(optDof.load() == 2);
+  gx->SetDofStatic(optDofStatic.load() != 0);
   static const bool mergeEnv = getenv("RE4_GX_MERGE") && *getenv("RE4_GX_MERGE") == '1';
   // not with Vulkan (question of the project owner, 09.11.2026): its draw calls are cheap, merging only adds pipelines
   // to build (the menu greys the switch out); the test switch RE4_GX_MERGE=1 still merges there
@@ -2931,7 +2936,10 @@ bool drawGx() {
                     | (optHealthBars.load() ? 1 << 20 : 0)            // bit 20 the enemy health bars (1.1.0)
                     | (optStackItems.load() & 3) << 21                 // bits 21..22 the cheat "Stack items" (1.1.0)
                     | (optBloody.load() ? 1 << 23 : 0)                 // bit 23 the cheat "Bloody mode" (1.1.3)
-                    | (optRapidFire.load() ? 1 << 30 : 0) | (optFirstPerson.load() ? (int) 0x80000000u : 0)              // bit 30 "Rapid fire" (1.1.6)
+                    | ((optRapidFire.load() & 1) ? 1 << 30 : 0)        // bit 30 "Rapid fire" for the guns (1.1.6)
+                    | ((optRapidFire.load() & 2) ? 1 << 19 : 0)        // bit 19 ... for the knife (1.1.8)
+                    | (optKnifeParry.load() ? static_cast<int>(0x80000000u) : 0)  // bit 31 "Knife parry" (1.1.8)
+                    | (optFirstPerson.load() ? 1 << 18 : 0)           // bit 18 "First person"
                     | (optMerchant.load() & 3) << 6                    // bits 6/7 the merchant cheats (1.1.3)
                     | (optFov.load() + 32) << 24;                     // bits 24.. "Field of view" (patch 0205)
     if (api.setAim && aim != aimSent) {
@@ -3992,6 +4000,14 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setDof(JNIEn
   if (api.setDof) api.setDof(want != 0 ? 1 : 0);
 }
 
+// The depth of field's focus (1.1.8, wish of the project owner, 28.11.2026): "Dynamic" (the autofocus, as before) or
+// "Static" (everything beyond a fixed distance soft; GxRenderer::SetDofStatic). Only the renderer hears it; the game's
+// own depth of field (events, a room's light cut) stays as it is with both.
+extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setDofStatic(JNIEnv *, jclass, jboolean on) {
+  const int want = on == JNI_TRUE ? 1 : 0;
+  if (optDofStatic.exchange(want) != want) LOG("depth of field focus: %s", want ? "static" : "dynamic");
+}
+
 // "Field of view" (the menu, CONTROLS, PLAYER VIEW; wish of the project owner, 05.11.2026): degrees added to the
 // shoulder camera's vertical field of view (patch 0205), sent with the aim settings (bits 24..29).
 extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setFov(JNIEnv *, jclass, jint degrees) {
@@ -4152,16 +4168,24 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setMinimapPi
     LOG("minimap: treasures and items %s (the menu)", want == 0 ? "off" : want == 1 ? "shown" : "shown, hidden ones too");
 }
 
-// "Rapid fire" (1.1.6, Controls): drawGx tells the core (bit 30 of the aim bits, patch 0263).
-// "First person" (1.1.8, Cheats & Mods): bit 31 of the aim bits.
+// "First person" (1.1.8, Cheats & Mods): bit 18 of the aim bits.
 extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setFirstPerson(JNIEnv *, jclass, jboolean on) {
   const int want = on == JNI_TRUE ? 1 : 0;
   if (optFirstPerson.exchange(want) != want) LOG("first person: %s (the menu)", want ? "on" : "off");
 }
 
-extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setRapidFire(JNIEnv *, jclass, jboolean on) {
+// "Rapid fire" (1.1.6, Controls): drawGx tells the core (bit 30 of the aim bits, patch 0263); since 1.1.8 a mode: bit 0
+// the guns, bit 1 the knife (bit 19 of the aim bits, patch 0265).
+extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setRapidFire(JNIEnv *, jclass, jint mode) {
+  const int want = static_cast<int>(mode) & 3;
+  if (optRapidFire.exchange(want) != want)
+    LOG("rapid fire: %s (the menu)", want == 0 ? "off" : want == 1 ? "the guns" : want == 2 ? "the knife" : "guns and knife");
+}
+
+// "Knife parry" (1.1.8, Controls): drawGx tells the core (bit 31 of the aim bits, patch 0264).
+extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setKnifeParry(JNIEnv *, jclass, jboolean on) {
   const int want = on == JNI_TRUE ? 1 : 0;
-  if (optRapidFire.exchange(want) != want) LOG("rapid fire: %s (the menu)", want ? "on" : "off");
+  if (optKnifeParry.exchange(want) != want) LOG("knife parry: %s (the menu)", want ? "on" : "off");
 }
 
 // 1.1.0: "vibration" changed in the game's own options since the last call (-1: no; with the core in its own

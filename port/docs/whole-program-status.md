@@ -952,6 +952,188 @@ Gegenständen / Gegnerbereichen (Selbsttest an r100, r20b), beschädigter Raum, 
 lose), `Rel/`-Modul, `etc/SizeTbl.dat`, Filmsequenz mit geändertem Bild, US-Discs. Nicht geprüft: Gerät,
 geöffnete Dokumentseite, Speicherkarten-Texte nach dem Umschalten (erst beim nächsten App-Start).
 
+### Sprachpakete pro Sprache: Japanisch, Koreanisch (ab 28.11.2026, nach 1.1.8; Projektinhaber: „Ja, bauen“)
+
+Ein kleines ZIP pro Sprache (nur die Sprachteile), die App setzt sie beim Import in die eigenen EU-Dateien des
+Spielers ein; mehrere Pakete, eines in Gebrauch. Plan: `reports/custom-languages-2026-11-26/packs-jp-kr-ru-plan.md`
+(außerhalb des Repos); Regeln und Format in `sprachpakete.md`. Kein Patch, keine Änderung an `src/`:
+- Kern: Spielsprache 0 (japanischer Modus) mit EU-Discs, wenn ein Paket für den japanischen Platz an ist
+  (`re4_language_pack_japanese`); `SS/jpn/X` aus dem Paket (`dvd.cpp lookup`: `ss/Esp/X`, sonst `ss/Esy/X`); Gore-Regel
+  wie bei den JP-Discs (`re4_gore_country`). `RE4_LANGUAGE_PACK` = Ordner der Pakete, `RE4_LANGUAGE_PACK_ID` = gewähltes
+  Paket; der Neustart trägt die Paketnummer ab Bit 12 (`re4_core_restart_game`, `re4_language_pack_want`).
+- Import (`language_pack.cpp`): Sprachteil-Pakete (`format=delta 1`): Japanischer Platz je Tabelle in Räume (yz2 neu
+  gepackt, `ports/yz2.cpp EncodeYz2`, nur Literale, Rundweg bytegleich), Filmsequenzen und Archive gespleißt
+  (`SpliceFile`), Schriftteile (FNT) in Archiven erlaubt, Menüdateien `ss/Jpn` als `ss/Esp`.
+- Werkzeug: `langpack_tool build-delta` (`tools/langpack_build.cpp`: ISO/GCM/RVZ oder Ordner; eigener Deflate-Packer,
+  ZIP-Schreiber; Zeilen ohne Gegenstück leer: nur ihre Steuercodes).
+
+PC-Prüfung 28.11.2026 (i686, EU-Discs, eigene ISOs des Projektinhabers, Pakete nur in WSL): KR-Paket 12,2 MB (251
+Tabellen, 14 Schriften, 1 Schriftteil, 75 Menüdateien, 18 leere Zeilen) in 46 s aus den ISOs, JP-Paket 12,0 MB (75
+Menüdateien) in 1 s; Import 413 bzw. 150 Disc-Dateien, Sprache 0, Ergebnis bytegleich mit dem Python-Vorlauf.
+Im Spiel Koreanisch: Speicherkarten-Frage, Vorspann, Filmsequenz r104, Händler r10f (neu gepackter Raum) und r31c
+(Disc 2), Raum r320 (vorher abgelehnt, jetzt gespleißt), Dateiliste; Umschalten beim Neustart KR → JP (japanisches
+Titelbild) und KR → Englisch. r204s00/r206s00: Zeilenaufbau JP/EU gleich (8/8, 23/23), Platzierung nach Zeile.
+Nicht geprüft: Gerät, eine geöffnete Dokumentseite, ein Kapitelende, Android-Import.
+
+PT-BR klein (Projektinhaber 28.11.2026: „verkleinern ohne etwas zu verlieren“): Byte-Patches im Sprachteil-Paket
+(`patch/…`, `MakePatch`/`ApplyPatch`/`FilePatches`/`PatchedFile` in `language_pack.cpp`; Werkzeug `langpack_tool
+build-patch`). PT-BR: 315 Disc-Dateien als 265 Patches, **2,6 MB** statt 602 MB (ZIP vorher 779 MB), Bau 3 min, Import
+20 s. Beweis am PC: Import des Patch-Pakets gegen Import des vollen Pakets: 315/315 Disc-Dateien, 213 bytegleich, 102
+Räume mit gleichem Inhalt (entpackt verglichen, von uns neu gepackt), 0 verschieden; im Spiel Händler r10f und
+Filmsequenz r104 auf Portugiesisch. Volle Pakete werden weiter importiert.
+
+Russisch (Projektinhaber 28.11.2026: „Ja, mit engl. Wörtern“): `langpack_tool build-pc` aus dem BurSoft-Paket (UHD,
+Download mit Ja des Projektinhabers, nur in WSL) und den EU-Discs: **0,2 MB** (287 Tabellen, 4 068 Zeilen, davon 196
+englisch, 152 Menüdateien auf englischen Wortbildern, Schrift-Patch mit 65 kyrillischen Zellen aus DejaVu Serif
+Bold); Import 263 Disc-Dateien, Sprache 4 (französischer Platz). Import-Erweiterungen: Platz nach Sprache,
+einsprachige Tabellen (`p<Teil>`), `base`-Einträge. Im Spiel am PC: Filmsequenz r104 russisch, Händler russisch mit
+englischen Wortbildern, Koffer mit russischen Gegenstandsnamen, Dateiliste, Kapitelende („Сохранить? Да Нет“),
+Speicherkarte englisch. KR- und PT-BR-Import danach unverändert (319/266 Dateien gleich).
+Nicht geprüft: Gerät, Kaufliste des Händlers, Karte/Optionen, Disc 2.
+
+## 1.2.0 (ab 28.11.2026, auf 1.1.7 = 9ccb28e7; bis 29.11.2026 „1.1.8“)
+
+Entscheidung des Projektinhabers (28.11.2026): „Und mach daraus gleich 1.2.0 wenn alles fertig ist.“ Die lokale 1.1.8
+(nie veröffentlicht) wird 1.2.0 mit den Sprachpaketen (Branch `languages` 71e2e034 hineingemischt, Merge bcefb431):
+versionName 1.2.0, versionCode 133 (132 trugen Testbauten der 1.1.8), Releasetext `docs/releases/v1.2.0.md` (vorher
+v1.1.8.md) mit vier Zeilen zu den Sprachpaketen unter New (Wortlaut vom Koordinator).
+
+Version 1.2.0 (versionCode 133; bis 29.11.2026 1.1.8 mit 132), weiter auf Branch `workthread-116` (Worktree `RE4-wt116`,
+WSL `~/re4-wt116`), Releasetext `port/android-decomp/docs/releases/v1.2.0.md`. 1.1.7 ist veröffentlicht (origin/master = Tag 1.1.7 = 9ccb28e7); Release und Tag macht
+der Projektinhaber auf GitHub.
+
+### 1. Tiefenschärfe „Statisch“ (Wunsch des Projektinhabers, 28.11.2026)
+
+- **Menü** (Anzeige → Effekte): neben „Tiefenschärfe“ (Aus / Leicht / Stark, unverändert) der Knopf „Fokus“
+  (Dynamisch / Statisch, Einstellung `dofStatic`, Standard Dynamisch); leuchtet nur, solange die Tiefenschärfe an ist.
+  Linsenreflexe und Bloom rücken eine Zeile tiefer, Echtzeitschatten in eine eigene Zeile; Hilfezeile
+  `ingame_dof_help` in 11 Sprachen.
+- **Renderer** (`gx_core.cpp GxCore::StaticFocus`, GL und Vulkan): mit „Statisch“ misst der Fokus-Pass nicht
+  (`kDofFocusFs`, Uniform `fixedFocus`), der Fokus ist fest 10 000 Einheiten (10 m) vor der Kamera: weich ab 12,5 m,
+  voll ab 20 m (die Rechnung des Autofokus: Beginn Fokus + ¼, voll beim Doppelten), Stärke wie Leicht/Stark (60/80 %).
+  Gezoomt (Zielen, Zielfernrohr, Fernglas: vertikale Projektionsskala XF 0x1022 größer als die der Schulterkamera,
+  2,1445 = 50°) rückt der Fokus um denselben Faktor weiter weg; mit dem Zielfernrohr bleibt das Bild ganz scharf.
+  Moduswechsel startet die Messung neu. Der Kern hört davon nichts (`CoreBridge.setDofStatic`, nur
+  `optDofStatic` in `core_mode.cpp`); die Tiefenschärfe des Spiels (Ereignisse, Lichtschnitte) bleibt in beiden Modi.
+- **Geprüft am PC** (i686-Kern, GX-Bilder mit `gx_chunk_render`, neuer Schalter `RE4_GX_DOF_STATIC=1`; Skript
+  `118-dof.sh`): Dorf (r101, Weg und Blick ins Dorf, Zielen), Burghalle (r201, auch Zielen), Burggang (r20a),
+  Mercenaries-Dorf mit Ganado 6 m vor Leon (bei 8 m Fokus wurde er weich, darum 10 m), Gewehr mit Zielfernrohr
+  (unverändert scharf); Vulkan gleich (Burghalle). Bilder `builds/workthread-1.1.8/dof`.
+- **Nicht auf einem Gerät geprüft.**
+
+### 2. „Messer-Parade“ / „Knife parry“ (Patch 0264, `runtime/parry.cpp`)
+
+„Ja einbauen“ des Projektinhabers 28.11.2026 nach der Studie `reports\parry-mod-2026-11-28\feasibility.md`. Worktree
+`E:\Development\Android\RE4-parry` (Branch `parry`, von 9ccb28e7), WSL `~/re4-parry`; am 28.11.2026 in
+`workthread-116` gemischt (auf 4cb2f886, die Tiefenschärfe „Statisch“).
+
+- **Was:** ein Messerhieb (oder das Ziehen des Messers), höchstens 10 / 8 / 6 Bilder (Amateur und Leicht / Normal /
+  Professional und Berserker, `game_mode`) bevor der Nahkampfschlag eines Ganados Leon trifft, Leon zum Ganado gewandt
+  (60 Grad): kein Schaden, Klirren SE 8/0xD, Funken 0x44 an der Waffe, Rumble 7; der Ganado bekommt im nächsten Bild die
+  Kopfschuss-Reaktion (Dm_Head) mit der Tritt-Anzeige des Spiels. Nach der Parade legt Leon das Messer sofort weg, wenn
+  L losgelassen ist (sonst ist das Taumeln vorbei, bevor er treten kann). Ein Hieb, während ein Ganado in 4 m schlägt,
+  der nicht pariert: 1 s keine Parade (Spam-Sperre); gewöhnliche Messerangriffe sperren nicht.
+- **Wo:** Patch 0264 in `em10AtkCk` (der eine Treffertest aller Ganado-Schläge, Module em10..em20) vor `EmAtkHitCk`.
+  Nicht: Kettensäge, Ganado-Typen 2 und 6, Griffe, Fackel, geworfene Waffen, andere Gegner, Bosse.
+- **Schalter:** STEUERUNG → KOMFORTSTEUERUNG → Erleichterungen, links neben „Schnellfeuer“ (der Platz von „Sanftere QTEs“, die seit 1.1.8 unten über die ganze Breite gehen, Projektinhaber 28.11.2026), aus ab
+  Werk (INPUT_PREFS `knifeParry`, Bit 31 der Ziel-Bits, `re4_parry_set`; PC: `RE4_TEST_AIM` Bit 31, jetzt mit
+  `strtoul` gelesen). Texte in 11 Sprachen.
+- **PC-Schalter:** `RE4_TEST_PARRY`, `RE4_PARRY_WINDOW`, `RE4_PARRY_LOG`, `RE4_TEST_PARRY_TURN` (Leon dreht sich zum
+  nächsten Ganado), `RE4_TEST_PARRY_AUTO=D[,L]` (Testspieler: A bzw. L D Bilder nach Schlagbeginn eines Ganados in
+  3,5 m).
+- **Geprüft am PC** (i686 -O2): r11d Dorffrau (Faust) mit Bildern; r101 Dorf (Leon zwischen die Ganados gesetzt): Axt
+  (Ausholen 19–21 Bilder) pariert, Mistgabel (42) pariert, aus dem Stand mit Ziehen (L) pariert; r208 Burg-Zeloten
+  (0x1A, Waffe 0xB, 25–27 Bilder) pariert; Schildstoß der Zeloten erreicht, aber nur gesperrt (Testspieler-Fehlversuche
+  bei mehreren Zeloten). Keine Abstürze. **Nicht geprüft:** auf einem Gerät, Sichel/Sense, Krallen-Ganado, Inselsoldaten.
+
+### 3. „Bewegen und Zielen“: der Laserstrahl am Lauf (Bericht des Projektinhabers, 28.11.2026)
+
+- **Ursache:** Die Waffenroutinen stellen den Laser im Zielzustand auf (`cPlayer::setLaserSight` → `cObjWep::drawLaserSight`:
+  Anfang an der Mündung, `getMarkerPos`, 50 m entlang der Waffe, Strahl als Effekt est 3 von `m_Pos` zu `Vec0`), danach
+  hebt `re4_move_aim_legs` (Patch 0262, seit 1.1.7) den ganzen Körper mit dem Auf und Ab der Schritte (`gBob`, am PC
+  24–52 Einheiten). Die Waffe wurde gehoben gezeichnet, der Strahl begann an der alten Höhe (an der Hand).
+- **Lösung** (ohne neuen Patch): `re4_laser_tint` (Patch 0198) merkt sich die Strahlen dieses Bildes, `re4_move_aim_legs`
+  ruft danach `re4_laser_lift(gBob)` (`runtime/laser_colour.cpp`): der Anfang des Strahls um den Bob nach oben, nur
+  wenn der Strahl noch so ist, wie das Spiel ihn gemacht hat, nicht beim Bogen (Linie von der Kamera). Ende, Punkt und
+  Schüsse (`m_ShotPos`) bleiben, wie das Spiel gezielt hat: Zielen unverändert. `RE4_LASER_NO_LIFT=1`: wie vorher.
+- **Geprüft am PC** (i686, r100, gleiche Eingaben vorher/nachher, Skript `118-laser.sh`): Pistole, Schrotflinte, Red9,
+  TMP (Strahl am Lauf in jedem Bild), Gewehr (Zielfernrohr, kein Strahl, kein Unterschied); GLES und Vulkan. Ohne den
+  Schalter gleiche Bilder wie vorher. Red9 und TMP mit Schaft nicht: `RE4_TEST_CASE_PUT` stürzt mit 0x26/0x31 in
+  `PutInCase` ab (mit und ohne Änderung, nur das Testwerkzeug). Bilder `builds/workthread-1.1.8/move-aim-laser`.
+- **Nicht auf einem Gerät geprüft.**
+
+### 4. „Schnellfeuer“ auch fürs Messer (Wunsch des Projektinhabers, 28.11.2026)
+
+- **Menü** (Steuerung → Erleichterungen): aus dem Schalter wird ein Wähler Aus › Nur Feuerwaffen › Nur Messer › Beide
+  (`INPUT_PREFS rapidMode`, Bit 0 Waffen, Bit 1 Messer; ein gespeichertes „An“ von vorher = Nur Feuerwaffen,
+  `CoreActivity.rapidMode`); Hilfe in 11 Sprachen. `CoreBridge.setRapidFire(int)`; Ziel-Bit 30 die Waffen wie bisher,
+  Bit 19 das Messer (bisher das letzte Bit der Zielgeschwindigkeit, nie gesetzt: höchstens 300 %).
+- **Kern** (Patch 0265, `runtime/rapid_fire.cpp re4_rapid_knife_begin/_end`): der Feuerzustand des Messers (der Hieb,
+  beide Messerroutinen: `game/pl_knife.cpp` Routine 0xB mit L, `wep/pl_knife.cpp` das Messer als ausgerüstete Waffe)
+  läuft mit doppelter Bewegungsgeschwindigkeit. Trefferprüfungen auf Bewegungsbild 6, 8, 10 statt 6–10 (der Bogen
+  dazwischen wird wie im Spiel abgefahren), der Schwung-Ton (Bild 3 überschritten) einmal je Hieb, Wasserspritzer bei
+  Bild 6 einmal. Die Messer-Parade zählt den Hieb in Spielbildern (`parry.cpp knifeFrames`: Bewegungsbild / 2), ihr
+  Fenster bleibt 10/8/6 Bilder, die Sperre nach einem Fehlschlag 1 s. PC: `RE4_TEST_AIM` Bit 19,
+  `RE4_TRACE_RAPID_KNIFE=1` (eine Zeile je Hiebbild).
+- **Geprüft am PC** (i686, Skript `118-knife.sh`, gleiche Eingaben mit und ohne): Leon 23 → 12 Bilder je Hieb (A
+  gehalten: 87 → 186 Hiebe in derselben Zeit), Krauser 26 → 13; jeder Hieb Trefferprüfungen 6/8/10, Ton einmal;
+  Treffer auf Ganados (r11d, r101) und Fass in r209 zerbrochen (früher als ohne); Mercenaries (Leon, Krauser);
+  Parade mit schnellem Messer (r101, Testspieler D = 14/16/18: pariert). Ada, HUNK und Wesker haben im Spiel kein
+  Messer auf L (`joyLKamae` nur Leon und Krauser), also nichts zu ändern. 0 Abstürze. Bilder
+  `builds/workthread-1.1.8/rapid-knife`. Wischen fürs Messer: dieselbe Routine des Spiels (der Kern-Test „knifeswipe“ ok).
+- **Nicht auf einem Gerät geprüft.**
+
+### 5. Schnell-Waffenwechsel nur im Spiel (Nutzerbericht über den Projektinhaber, 28.11.2026)
+
+Bericht: Beim Speichern an der Schreibmaschine wechselten Steuerkreuz links/rechts die Waffe, statt die Auswahl zu
+bewegen. Regel des Projektinhabers: „DPAD links rechts soll nur im Spiel zum Waffenwechsel sein, nicht in anderen
+Screens oder beim Speichern.“
+
+- **Ursache:** Die Speicherkarten-Bildschirme (`card.cpp CardSave`) laufen als eigene Aufgabe über der Hauptschleife:
+  `Rno0` bleibt 3, kein Untermenü-Flag. Der Filter des Steuerkreuzes (`runtime/quick_weapon.cpp dpadFilter`) und die
+  Prüfung `allowed` sahen das als Spiel: links/rechts gingen dem Spiel verloren, und der Wechsel fand statt.
+- **Behebung** (nur `runtime/`, kein Patch): `allowed` prüft zusätzlich die Zustände, in denen das Spiel nicht spielt:
+  Speicherkarte (`SYS_TYPEWRITER`, `SYS_CARD_ACCESS`, `STA_CARD_ACCESS`), Menüs und Ergebnistafeln
+  (`re4_picture_still`: Optionen, Untermenüs, Tafeln, Testmenü), `STA_TITLE`, Fotomodus, angehaltene Tasten oder
+  Spielfigur (`SPF_KEY`, `SPF_PL`, `SPF_NOTSUBSCR`: Szenen-Halt, Meldungen, Pause), `STA_SUSPEND`, Tod
+  (`STA_DIEDEMO`), Gegenstand aufgenommen, Händler, Leiter und eine QTE-Anzeige (`re4_qte_prompt`, neu in
+  `qte_touch.cpp`). Der Filter nutzt jetzt genau diese Prüfung und lässt links/rechts sonst dem Spiel (auch beim Zielen,
+  die Feinjustierung). Alle Wege zum Wechsel (Steuerkreuz, App-Tasten 1–9, Weiter/Zurück, Mausrad, Lebensanzeige)
+  laufen über `allowed`. PC: `RE4_TRACE_QUICK_DPAD=1` (eine Zeile je Druck: ans Spiel oder Wechsel, mit Grund).
+- **Geprüft am PC** (i686, Skript `118-qwsave.sh`, r100, Speicherkarte, Speicherbildschirm mit `RE4_TEST_SAVE`):
+  vorher 4 Waffenwechsel im Speicherbildschirm, jetzt 0, alle 4 Drücke „to the game (a memory card screen)“; die
+  Speicherliste reagiert (runter bewegt die Auswahl; Ja/Nein-Fragen lesen links/rechts, `mes.cpp`). Im Spiel
+  (`117-qw.sh`): Anfragen, Steuerkreuz rechts/links, Tippen und Wischen auf der Lebensanzeige wechseln wie in 1.1.7
+  (11 Wechsel, 1 Ablehnung: die Probe-Anfrage nach der 9. Waffe). Bilder `builds/workthread-1.1.8/quick-weapon-save`.
+- **Nicht auf einem Gerät geprüft.**
+
+### 6. Potato „Schatten & Licht“ aus dunkelte Räume ab (Nutzerbericht „Berserker“, 28.11.2026, Patch 0266)
+
+Bericht (über den Projektinhaber): im Berserker-Modus sei es vor dem Messerkampf mit Krauser dunkel, ein gedämpfter Ton
+an mehreren Stellen; in Professional nicht. Fehlerbericht `user-report-20261128-170942` (1.1.7, Xiaomi, Adreno 730,
+GLES): in allen Sitzungen Potato „Schatten & Licht“ aus (`shadowsLight=false`), Farbe während des Messerkampfs aus,
+später Spiel-Helligkeit 64 → 77.
+
+- **Schwierigkeit ist es nicht:** Der Spielcode hängt kein Licht, keinen Nebel und keine Farbe an `game_mode`;
+  Berserker ist Professional plus Gegner, Schaden und Blut. Am PC r317 (Messerkampf ausgelöst, QTEs automatisch,
+  25 Aufnahmen) Normal, Professional und Berserker Bild für Bild gleich.
+- **Ursache:** Lichter vom Typ 4 mit Art 1..4 (`LIT04_MOVE_FREE::Kind`) sind keine Schattenlichter, sondern
+  „Lichtmuster“: `trans.cpp` wirft ihr Bild (Raumtextur `Tex_no`) auf die Modelle, die es annehmen
+  (`GetCastShadowMngPtr`, braucht `STA_USE_SHADOW_LIGHT`), und dieses Bild ist das Licht. Patch 0219 löschte das Flag
+  und kehrte zurück: In den Räumen mit solchen Lichtern (r216 r21d r221 r300 r301 r315 r316 r317 r31d r405 r406)
+  wurden Wände und Böden dunkel (r317: mittlere Helligkeit eines Bildes 42 → 12, andere 39 → 19, 37 → 16). Die
+  Nutzerin/der Nutzer spielte Berserker gerade auf der Insel (r300–r31d).
+- **Behebung (Patch 0266, `shadow.cpp` nach 0219):** Mit der Einstellung aus kehrt `ShadowTrans` weiter früh zurück
+  (keine Schattenverwalter, keine Schattentexturen, keine Fußschatten), setzt aber vorher das Flag, wenn ein solches
+  Licht an ist, wie die Schleife des Spiels. Mit der Einstellung an: wie das Spiel. Der Hilfetext („the rooms keep
+  their lighting“) stimmt damit wieder; kein Text geändert. `runtime/potato.cpp` Kommentar angepasst.
+- **Geprüft am PC** (i686, Skripte `118-bzk.sh`, `118-mk0266.sh`): r317 mit „aus“ 22 von 25 Bildern gleich wie „an“,
+  3 etwas heller (nur die fehlenden Schatten); mit „an“ alle 25 Bilder gleich wie vor dem Patch; r31d, r101 am
+  Startplatz aus = an. Bilder `builds/workthread-1.1.8/berserker-light`. Freigabe des Projektinhabers 29.11.2026
+  („Die Licht Korrektur bitte einbauen“).
+- **Nicht geprüft:** auf einem Gerät; Vulkan (Kernänderung, für beide Renderer gleich); r31d dort, wo seine
+  Musterlichter im Bild sind.
+
 ## 1.1.7 (ab 27.11.2026, auf 1.1.6 = 01395be0)
 
 Version 1.1.7 (versionCode 131), weiter auf Branch `workthread-116` (Worktree `RE4-wt116`, WSL `~/re4-wt116`), Releasetext
@@ -4460,6 +4642,16 @@ Version er kommt, entscheidet der Inhaber später. Plan und Entscheidungen: `por
   (Waffen Original) Ersetzungen, mit Ultimate 86 → 77 / 84; Bilder `builds\textures\pics\texture-toggles\`.
   `gx_gl_check` GLES und Vulkan 0 Fehler (`TestHdGroups`; Gegenprobe ohne die Gruppen-Prüfung 3 Fehler), `ModsPageTest`
   (Anordnung, Umschalten). Nicht auf dem Gerät geprüft.
+- **Tasten der Pakete in englischen Menüs (1.2.0; Meldung eines Spielers, Entscheidung des Projektinhabers 29.11.2026:
+  „ok dann baue diese korrektur doch ein bitte!“):** Seit 1.0.0 hielt die Menüwort-Liste auch die Hilfezeilen mit
+  eingebauten Tasten fest; die Tasten-Varianten der Pakete (HD Project „Button Replacements“: GameCube, Xbox, Xbox One,
+  oder ein eigenes Paket) kamen deshalb nicht mehr. Jetzt `kButtonWords` (`tex_pack_words.h`, 7 Bilder: die englischen
+  Hilfezeilen der Karte (3), des Koffers („Move selection“), der Untersuchen-Ansicht (2) und START/PAUSE der Anzeige):
+  `KeepsGameTexture` lässt sie dem Paket, `IsMenuWord` (neu) schärft sie ohne Paket weiter als Menüschrift. Die Zeilen
+  der anderen Sprachen bleiben wie bisher original. Ursache der unscharfen Karte bei 256/512er-Paketen: ihre großen
+  Bilder (511×291 u. a.) bleiben dort etwa in Spielgröße, erst 1024 verdoppelt sie (keine Änderung). Geprüft am PC:
+  ohne Paket Bild für Bild gleich; mit Paket (HD Project, Xbox-One-Variante) Karte und Koffer mit den Paket-Tasten
+  (`builds\textures\map-buttons\`); `TestHdKeptWords` (Gegenprobe ohne Ausnahme schlägt an). Nicht auf dem Gerät.
 - **Noch offen:** T4 (Nachladen im Hintergrund, Gedächtnis je Raum; bisher lädt die App beim ersten Gebrauch sofort),
   T7 (Test-APK, Retroid), Messungen auf dem Gerät, Packer-App auf dem Retroid (ZIP und Ordner, Dauer, Übergabe).
 

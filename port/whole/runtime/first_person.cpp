@@ -1,5 +1,5 @@
 // "First person" (1.1.8, app menu, off by default): the shoulder camera (CameraQuasiFPS::move) sits near Leon's eyes and
-// keeps its own viewing direction, so aiming with the stick still works. The switch is bit 31 of the aim bits; the eye
+// keeps its own viewing direction, so aiming with the stick still works. The switch is bit 18 of the aim bits; the eye
 // height, the forward offset and the hide step come through re4_core_set_first_person_view (b = forward + 1000 * hide).
 #include "types.h"
 #include "vec.h"

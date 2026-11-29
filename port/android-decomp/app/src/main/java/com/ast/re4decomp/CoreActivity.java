@@ -171,8 +171,21 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
   static final String AUTO_AIM = "autoAim", ALWAYS_RUN = "alwaysRun", FAR_CAMERA = "farCamera";
   /** "Gentler QTEs" (0.99.15): Professional's quick-time events as Normal's; on by default. */
   static final String GENTLE_QTE = "gentleQte";
-  /** "Rapid fire" (1.1.6, INPUT_PREFS; CoreBridge.setRapidFire, patch 0263): the guns fire twice as fast; off. */
+  /** "Rapid fire" (1.1.6, INPUT_PREFS; CoreBridge.setRapidFire, patch 0263): the guns fire twice as fast; off. Until
+   *  1.1.7 the switch (true: the guns); since 1.1.8 RAPID_MODE. */
   static final String RAPID_FIRE = "rapidFire";
+  /** "Rapid fire" since 1.1.8 (the project owner, 28.11.2026: Off › Firearms only › Knife only › Both, patch 0265 for the
+   *  knife): bit 0 the guns, bit 1 the knife; 0 off. */
+  static final String RAPID_MODE = "rapidMode";
+  static final int RAPID_GUNS = 1, RAPID_KNIFE = 2;
+  /** The saved "Rapid fire": RAPID_MODE, or the switch of before (on: the guns only, "Firearms only"). */
+  static int rapidMode(android.content.SharedPreferences p) {
+    if (p.contains(RAPID_MODE)) return Math.max(0, Math.min(3, p.getInt(RAPID_MODE, 0)));
+    return p.getBoolean(RAPID_FIRE, false) ? RAPID_GUNS : 0;
+  }
+  /** "Knife parry" (1.1.8, INPUT_PREFS; CoreBridge.setKnifeParry, patch 0264): a knife slash just before a Ganado's
+   *  swing parries it; off. */
+  static final String KNIFE_PARRY = "knifeParry";
   /** "Quick weapon switch" (1.1.7, INPUT_PREFS; CoreBridge.quickWeapon, runtime/quick_weapon.cpp) and its "Grenades in
    *  the cycle"; both off. */
   static final String QUICK_WEAPON = "quickWeapon", QUICK_WEAPON_GRENADES = "quickWeaponGrenades";
@@ -272,7 +285,7 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
   // "Import language pack" (Cheats & Mods, LanguagePacks): who hears the import, its cancel switch; the pack in use now
   private LanguagePacks.Listener languageListener;
   private final java.util.concurrent.atomic.AtomicBoolean languageCancel = new java.util.concurrent.atomic.AtomicBoolean();
-  private boolean packNow;
+  private int packNow;  // the id of the language pack the game plays with, 0 none
   // "Import texture pack" (Cheats & Mods, TexturePacks): who hears the import, its cancel switch
   private TexturePacks.Listener textureListener;
   private final java.util.concurrent.atomic.AtomicBoolean textureCancel = new java.util.concurrent.atomic.AtomicBoolean();
@@ -456,27 +469,29 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
         : com.ast.re4decomp.disc.DiscInstaller.release(new File(imports.root, "disc1"));
     retailEu = com.ast.re4decomp.disc.GameCubeDisc.EUROPEAN.equals(release);
     retail = release != null && !com.ast.re4decomp.disc.GameCubeDisc.DEBUG.equals(release);
-    // the player's language pack (port/docs/sprachpakete.md): its folder always (the menu can turn it on later), on
-    // when "Game language" is the pack's; a pack deleted meanwhile leaves the device's language
-    LanguagePacks.Info languagePack = retailEu ? LanguagePacks.info(this) : null;
-    packLanguage = languagePack == null ? 0 : languagePack.language;
+    // the player's language packs (port/docs/sprachpakete.md): their folder always (the menu can turn one on later),
+    // the chosen one on when "Game language" is a pack's; a pack deleted meanwhile leaves the device's language
     SharedPreferences gamePrefs = getSharedPreferences(GAME_PREFS, MODE_PRIVATE);
-    if (gamePrefs.getInt(GAME_LANGUAGE, 0) == LanguagePacks.CHOICE && languagePack == null) {
-      gamePrefs.edit().putInt(GAME_LANGUAGE, 0).apply();
+    int chosen = gamePrefs.getInt(GAME_LANGUAGE, 0);
+    if (retailEu) LanguagePacks.list(this);  // also moves the pack of 1.1.6 to 1.1.8
+    packNow = retailEu ? LanguagePacks.idOf(this, chosen) : 0;
+    if (chosen == LanguagePacks.CHOICE || chosen > LanguagePacks.CHOICE_BASE) {
+      // the one pack of 1.1.6 to 1.1.8 is now pack 1 (its own choice); a deleted pack: the device's language
+      gamePrefs.edit().putInt(GAME_LANGUAGE, packNow != 0 ? LanguagePacks.CHOICE_BASE + packNow : 0).apply();
     }
-    packNow = languagePack != null && gamePrefs.getInt(GAME_LANGUAGE, 0) == LanguagePacks.CHOICE;
     gameLanguageNow = gameLanguage(this);
     if (retailEu && !settings.contains("RE4_GAME_LANGUAGE=")) {
       coreSettings += ";RE4_GAME_LANGUAGE=" + gameLanguageNow;
       Log.i(TAG, "game language: " + gameLanguageNow);
     }
     if (retailEu && !settings.contains("RE4_LANGUAGE_PACK=")) {
-      coreSettings += ";RE4_LANGUAGE_PACK=" + LanguagePacks.folder(this).getAbsolutePath()
-          + ";RE4_LANGUAGE_PACK_ON=" + (packNow ? 1 : 0);
+      // the packs' folder and the chosen pack's id: a restart may choose another one (0x200 | id << 12)
+      coreSettings += ";RE4_LANGUAGE_PACK=" + LanguagePacks.root(this).getAbsolutePath()
+          + ";RE4_LANGUAGE_PACK_ID=" + packNow + ";RE4_LANGUAGE_PACK_ON=" + (packNow != 0 ? 1 : 0);
     }
-    Log.i(TAG, LanguagePacks.reportLine(this) + (packNow ? " (in use)" : ""));
+    Log.i(TAG, LanguagePacks.reportLine(this) + (packNow != 0 ? " (pack " + packNow + " in use)" : ""));
     try {
-      CoreBridge.setLanguagePack(packNow ? LanguagePacks.folder(this).getAbsolutePath() : "");
+      CoreBridge.setLanguagePack(packNow != 0 ? LanguagePacks.folder(this, packNow).getAbsolutePath() : "");
     } catch (UnsatisfiedLinkError e) {
       Log.w(TAG, "language pack for the app's readers: " + e);
     }
@@ -652,6 +667,7 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
       SharedPreferences g = getSharedPreferences(GRAPHICS_PREFS, MODE_PRIVATE);
       perfFirstRun(g);
       CoreBridge.setDof(CoreMenu.dofLevel(g));
+      CoreBridge.setDofStatic(CoreMenu.dofStatic(g));
       // one or the other (CoreMenu): saved with both on before 26.10.2026, 60 FPS stays
       // Frame skip one setting since 0.99.8 (CoreMenu.frameSkipMode: the two switches of before taken over, both on:
       // Aggressive); with 60 FPS off (saved with both on before 26.10.2026: 60 FPS stays)
@@ -687,9 +703,12 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
       CoreBridge.sendSoundVolume(g);
       CoreBridge.setAim(aimInvert, aimSpeed, autoAim, alwaysRun);
       CoreBridge.setGentleQte(getSharedPreferences(INPUT_PREFS, MODE_PRIVATE).getBoolean(GENTLE_QTE, GENTLE_QTE_DEFAULT));
-      boolean rapid = getSharedPreferences(INPUT_PREFS, MODE_PRIVATE).getBoolean(RAPID_FIRE, false);
-      if (rapid) Log.i(TAG, "rapid fire on");
+      int rapid = rapidMode(getSharedPreferences(INPUT_PREFS, MODE_PRIVATE));
+      if (rapid != 0) Log.i(TAG, "rapid fire " + rapid + " (1 the guns, 2 the knife, 3 both)");
       CoreBridge.setRapidFire(rapid);
+      boolean parry = getSharedPreferences(INPUT_PREFS, MODE_PRIVATE).getBoolean(KNIFE_PARRY, false);
+      if (parry) Log.i(TAG, "knife parry on");
+      CoreBridge.setKnifeParry(parry);
       quickWeaponSend();
       // the cheat switches kept from the last run (a test script's RE4_CHEATS wins)
       int cheats = getSharedPreferences(GAME_PREFS, MODE_PRIVATE).getInt(CHEATS, 0);
@@ -1513,10 +1532,17 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
       Log.i(TAG, "quick weapon switch: grenades " + (on ? "in the cycle" : "left out"));
     }
 
-    @Override public void rapidFireChanged(boolean on) {
-      getSharedPreferences(INPUT_PREFS, MODE_PRIVATE).edit().putBoolean(RAPID_FIRE, on).apply();
-      CoreBridge.setRapidFire(on);
-      Log.i(TAG, "rapid fire " + (on ? "on: the guns fire twice as fast" : "off"));
+    @Override public void rapidFireChanged(int mode) {
+      getSharedPreferences(INPUT_PREFS, MODE_PRIVATE).edit().putInt(RAPID_MODE, mode).remove(RAPID_FIRE).apply();
+      CoreBridge.setRapidFire(mode);
+      Log.i(TAG, "rapid fire " + (mode == 0 ? "off" : mode == RAPID_GUNS ? "for the guns" : mode == RAPID_KNIFE
+          ? "for the knife" : "for the guns and the knife"));
+    }
+
+    @Override public void knifeParryChanged(boolean on) {
+      getSharedPreferences(INPUT_PREFS, MODE_PRIVATE).edit().putBoolean(KNIFE_PARRY, on).apply();
+      CoreBridge.setKnifeParry(on);
+      Log.i(TAG, "knife parry " + (on ? "on: a knife slash just before a Ganado's swing parries it" : "off"));
     }
 
     @Override public void stickShapeChanged(int deadZone, int range) {
@@ -1559,16 +1585,18 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
       applyOptions();
     }
 
-    // the pack's choice counts as a language of its own (0x100: the pack on), so the menu asks before the restart
+    // each pack's choice counts as a language of its own (0x100: a pack on, its id from bit 12 on), so the menu asks
+    // before the restart
     @Override public int gameLanguageOf(int choice) {
-      return CoreActivity.gameLanguageOf(choice) | (choice == LanguagePacks.CHOICE ? 0x100 : 0);
+      int id = LanguagePacks.idOf(CoreActivity.this, choice);
+      return CoreActivity.gameLanguageOf(choice) | (id != 0 ? 0x100 | id << 12 : 0);
     }
 
     @Override public void gameLanguageChanged(int choice) { changeGameLanguage(choice); }
 
-    @Override public LanguagePacks.Info languagePack() { return LanguagePacks.info(CoreActivity.this); }
+    @Override public java.util.List<LanguagePacks.Info> languagePacks() { return LanguagePacks.list(CoreActivity.this); }
 
-    @Override public boolean languagePackInUse() { return packNow; }
+    @Override public int languagePackInUse() { return packNow; }
 
     @Override public void importLanguagePack(boolean folder, LanguagePacks.Listener listener) {
       languageListener = listener;
@@ -1887,31 +1915,47 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
   /** The game language of the menu's choice (and the pack on or off): a restart when either changes. */
   private void changeGameLanguage(int choice) {
     getSharedPreferences(GAME_PREFS, MODE_PRIVATE).edit().putInt(GAME_LANGUAGE, choice).apply();
-    LanguagePacks.Info pack = choice == LanguagePacks.CHOICE ? LanguagePacks.info(this) : null;
-    if (pack != null) packLanguage = pack.language;
+    int id = LanguagePacks.idOf(this, choice);
+    LanguagePacks.Info pack = id != 0 ? LanguagePacks.info(this, id) : null;
     int language = gameLanguageOf(choice);
-    boolean packOn = pack != null;
-    boolean restart = language != gameLanguageNow || packOn != packNow;
+    boolean restart = language != gameLanguageNow || id != packNow;
     Log.i(TAG, "game language: " + language + (choice == 0 ? " (the device's)" : "")
-        + (packOn ? " with the language pack \"" + pack.name + "\"" : "") + (restart ? ", the game restarts" : ""));
+        + (pack != null ? " with the language pack " + id + " \"" + pack.name + "\"" : "") + (restart ? ", the game restarts" : ""));
     if (!restart) return;
     gameLanguageNow = language;
-    packNow = packOn;
-    CoreBridge.setLanguagePack(packOn ? LanguagePacks.folder(this).getAbsolutePath() : "");
-    // 0x200: the pack's state from the restart on (0x100 on), port/docs/sprachpakete.md
-    CoreBridge.restartGame(language | 0x200 | (packOn ? 0x100 : 0));
+    packNow = id;
+    CoreBridge.setLanguagePack(id != 0 ? LanguagePacks.folder(this, id).getAbsolutePath() : "");
+    // 0x200: the pack's state from the restart on (0x100 on, the pack's id from bit 12 on), port/docs/sprachpakete.md
+    CoreBridge.restartGame(language | 0x200 | (id != 0 ? 0x100 | id << 12 : 0));
   }
 
   /** Before the pack in use is replaced or deleted: the game goes back to the device's language (a restart without the
    *  pack, the core reads the discs again), then `then` runs once the restart had time to happen. */
   private void leaveLanguagePack(Runnable then) {
-    if (!packNow) {
+    if (packNow == 0) {
       then.run();
       return;
     }
     Log.i(TAG, "language pack in use: the game restarts without it first");
     changeGameLanguage(0);
     main.postDelayed(then, 3000);
+  }
+
+  /** A new pack of the same name replaces pack `old`: a game that plays with it goes over to the new one (a restart)
+   *  before the old one's folder is deleted. */
+  private void replaceLanguagePack(int old, LanguagePacks.Info now) {
+    SharedPreferences prefs = getSharedPreferences(GAME_PREFS, MODE_PRIVATE);
+    final android.content.Context app = getApplicationContext();
+    Runnable delete = () -> new Thread(() -> LanguagePacks.delete(app, old), "language-replace").start();
+    if (prefs.getInt(GAME_LANGUAGE, 0) == LanguagePacks.CHOICE_BASE + old) {
+      prefs.edit().putInt(GAME_LANGUAGE, now.choice()).apply();
+      if (packNow == old) {
+        changeGameLanguage(now.choice());
+        main.postDelayed(delete, 3000);
+        return;
+      }
+    }
+    delete.run();
   }
 
   /** The chosen language pack (a folder or a ZIP) into the language folder (LanguagePacks.importFrom) on a thread of
@@ -1944,9 +1988,9 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
       final LanguagePacks.PackException problem = failure;
       main.post(() -> {
         LanguagePacks.importing = false;
-        if (result != null) packLanguage = result.language;
         Log.i(TAG, "language pack import: " + (problem == null ? "done" : problem.reason + " " + problem.file + " "
             + problem.getMessage()));
+        if (result != null && result.replaces != 0) replaceLanguagePack(result.replaces, result);
         if (languageListener != null) languageListener.done(result, problem);
       });
     }, "language-import");
@@ -3260,6 +3304,7 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
     if (g.getBoolean("smooth60", false)) skip = 0;
     applyGraphics();
     CoreBridge.setDof(CoreMenu.dofLevel(g));
+    CoreBridge.setDofStatic(CoreMenu.dofStatic(g));
     CoreBridge.setSmooth(g.getBoolean("smooth60", false));
     CoreMenu.sendFrameSkip(skip);
     CoreBridge.setEvenPacing(CoreMenu.evenPacing(g));
@@ -4292,14 +4337,12 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
     return gameLanguageOf(context.getSharedPreferences(GAME_PREFS, MODE_PRIVATE).getInt(GAME_LANGUAGE, 0));
   }
 
-  /** The language the imported language pack replaces (2..6), 0 none (LanguagePacks). */
-  static int packLanguage;
-
-  /** The game's language of a menu choice: 2..6 as they are, 0 the device's, the pack's (LanguagePacks.CHOICE) the
-   *  language whose texts it replaces. */
+  /** The game's language of a menu choice: 2..6 as they are, 0 the device's, a language pack's (LanguagePacks.
+   *  CHOICE_BASE + id) the language whose texts it replaces (0 the Japanese mode). */
   static int gameLanguageOf(int chosen) {
     if (chosen >= 2 && chosen <= 6) return chosen;
-    if (chosen == LanguagePacks.CHOICE && packLanguage >= 2) return packLanguage;
+    Integer pack = LanguagePacks.languageOf(chosen);
+    if (pack != null) return pack;
     switch (Locale.getDefault().getLanguage()) {
       case "de": return 3;
       case "fr": return 4;

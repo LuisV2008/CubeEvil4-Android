@@ -111,6 +111,8 @@ public final class CoreBridge {
    *  gameplay autofocus of the first Android port: 0 off, 1 light (as until 0.98.3), 2 strong (the autofocus
    *  blurs more and wider; wish of the project owner, 05.11.2026). */
   public static native void setDof(int level);
+  /** The depth of field's focus (1.1.8): false "Dynamic" (the autofocus), true "Static" (a fixed distance). */
+  public static native void setDofStatic(boolean on);
   /**
    * The menu's "Force Performance": true keeps the game and the graphics thread on the fast cores
    * with Android's performance hint, false (the default) leaves them to Android.
@@ -151,8 +153,11 @@ public final class CoreBridge {
   /** "First person" (1.1.8): the eye height and the forward offset in game units. */
   public static native void setFirstPersonView(int height, int forward);
   /** "Rapid fire" (1.1.6, Controls): the guns of every playable character fire twice as fast (patch 0263,
-   *  runtime/rapid_fire.cpp). */
-  public static native void setRapidFire(boolean on);
+   *  runtime/rapid_fire.cpp); since 1.1.8 `mode` bit 0 the guns, bit 1 the knife's slash (patch 0265). */
+  public static native void setRapidFire(int mode);
+  /** "Knife parry" (1.1.8, Controls → Assists): a knife slash just before a Ganado's melee swing parries it (patch 0264,
+   *  runtime/parry.cpp). */
+  public static native void setKnifeParry(boolean on);
   /** The cheats "All weapons at the merchant" (bit 0) and "All tune-ups at the merchant" (bit 1) (1.1.3, Cheats & Mods;
    *  patch 0259): the merchant offers them from the next shop visit, never saved with the game. */
   public static native void setMerchantAll(int bits);

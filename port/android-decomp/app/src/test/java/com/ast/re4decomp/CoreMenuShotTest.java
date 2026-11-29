@@ -150,6 +150,13 @@ public class CoreMenuShotTest {
         }
         inputPrefs.edit().remove(CoreActivity.TOUCH_AIM).remove(CoreActivity.CONTROLLER_AIM).remove(CoreActivity.MOVE_AIM)
             .apply();
+        // "Rapid fire" (1.1.8): the Controls page with each of its steps (1 Firearms only, 2 Knife only, 3 Both)
+        for (int mode = 1; mode <= 3; mode++) {
+          inputPrefs.edit().putInt(CoreActivity.RAPID_MODE, mode).apply();
+          show.invoke(menu, 3, false);
+          picture(body, 900, new File(folder, language + "-controls-rapid-" + mode + ".png"));
+        }
+        inputPrefs.edit().remove(CoreActivity.RAPID_MODE).apply();
         // the Cheats & Mods page (1.0.0, the project owner's new order): a phone upright (360 px) and a handheld on
         // its side (960 px)
         show.invoke(menu, 5, false);
@@ -207,6 +214,14 @@ public class CoreMenuShotTest {
         show.invoke(menu, 1, false);
         picture(body, 900, new File(folder, language + "-display-hud.png"));
         g.edit().remove(CoreActivity.FPS_PLACE).remove(InfoHud.TIME).apply();
+        // the depth of field's focus (1.1.8): Static with Strong, and the depth of field off (the focus unlit)
+        g.edit().putInt(CoreMenu.DOF_LEVEL, 2).putBoolean(CoreMenu.DOF_STATIC, true).apply();
+        show.invoke(menu, 1, false);
+        picture(body, 900, new File(folder, language + "-display-dof-static.png"));
+        g.edit().putInt(CoreMenu.DOF_LEVEL, 0).apply();
+        show.invoke(menu, 1, false);
+        picture(body, 900, new File(folder, language + "-display-dof-off.png"));
+        g.edit().remove(CoreMenu.DOF_LEVEL).remove(CoreMenu.DOF_STATIC).apply();
         // the warning before another player character (08.11.2026), about as wide as Android's alert in landscape
         // on a handheld (65 % of the Retroid Pocket Flip 2's 768 dp)
         show.invoke(menu, 5, false);

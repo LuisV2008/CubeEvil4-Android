@@ -44,6 +44,10 @@ public class CoreMenuLayoutTest {
       return "";
     }
     @Implementation public static long[] texturePackUse() { return new long[] {87, 133, 12_000_000}; }
+    static int dof = -1;            // the last depth of field level the menu sent (setDof)
+    @Implementation public static void setDof(int level) { dof = level; }
+    static Boolean dofStatic = null;  // the last focus the menu sent (setDofStatic, 1.1.8)
+    @Implementation public static void setDofStatic(boolean on) { dofStatic = on; }
   }
 
   /** An endless animation in this SDK 28 sandbox's main thread kept Robolectric's idle() busy for good (full runs hung
@@ -1200,6 +1204,91 @@ public class CoreMenuLayoutTest {
       flares.performClick();
       assertEquals(2, CoreBridge.flareMode(g)); assertTrue(flares.getText().toString().endsWith(both));
       assertTrue(hasText(root, activity.getString(R.string.ingame_flares_help)));
+    }
+  }
+
+  /** "Rapid fire" (1.1.8, the project owner, 28.11.2026): a selector Off › Firearms only › Knife only › Both under
+   *  Controls → Assists, beside the knife parry; a saved "On" of before is "Firearms only"; each step goes to the host. */
+  @Test public void rapidFireSelectorWithTheKnife() throws Exception {
+    try (var controller = Robolectric.buildActivity(Activity.class).create()) {
+      Activity activity = controller.get();
+      android.content.SharedPreferences input = activity.getSharedPreferences(CoreActivity.INPUT_PREFS, 0);
+      input.edit().clear().putBoolean(CoreActivity.RAPID_FIRE, true).apply();
+      assertEquals("On of 1.1.7: the guns", CoreActivity.RAPID_GUNS, CoreActivity.rapidMode(input));
+      final int[] sent = {-1};
+      CoreMenu.Host host = (CoreMenu.Host) java.lang.reflect.Proxy.newProxyInstance(CoreMenu.Host.class.getClassLoader(),
+          new Class<?>[] {CoreMenu.Host.class}, (proxy, method, args) -> {
+            if (method.getName().equals("rapidFireChanged")) sent[0] = (Integer) args[0];
+            return method.getReturnType() == boolean.class ? Boolean.TRUE
+                : method.getReturnType() == float.class ? (Object) 1f : method.getReturnType() == int.class ? (Object) 0
+                : method.getReturnType() == double.class ? (Object) 60.0 : null;
+          });
+      CoreMenu menu = new CoreMenu(activity, host, false, 1920, 1080);
+      Method show = CoreMenu.class.getDeclaredMethod("showPage", int.class, boolean.class); show.setAccessible(true);
+      show.invoke(menu, 3, false);  // CONTROLS
+      View root = (View) field(menu, "root");
+      ArrowSelector rapid = selectorNamed(root, activity.getString(R.string.ingame_rapid_fire));
+      ArrowSelector parry = selectorNamed(root, activity.getString(R.string.ingame_knife_parry));
+      Button parryButton = findButton(root, activity.getString(R.string.ingame_knife_parry));
+      assertNotNull(rapid);
+      assertSame("beside the knife parry", (parry != null ? (View) parry : parryButton).getParent(), rapid.getParent());
+      assertEquals(4, rapid.count());
+      assertTrue(rapid.getText().toString().contains(activity.getString(R.string.ingame_rapid_firearms)));
+      assertTrue(rapid.step(1));
+      assertEquals(CoreActivity.RAPID_KNIFE, sent[0]);
+      assertTrue(rapid.getText().toString().contains(activity.getString(R.string.ingame_rapid_knife)));
+      assertTrue(rapid.step(1));
+      assertEquals(3, sent[0]);
+      assertTrue(rapid.getText().toString().contains(activity.getString(R.string.ingame_rapid_both)));
+      assertTrue(rapid.step(1));
+      assertEquals(0, sent[0]);
+      assertTrue(hasText(root, activity.getString(R.string.ingame_rapid_fire_help)));
+      // the new setting wins over the switch of before
+      input.edit().putInt(CoreActivity.RAPID_MODE, CoreActivity.RAPID_KNIFE).apply();
+      assertEquals(CoreActivity.RAPID_KNIFE, CoreActivity.rapidMode(input));
+      input.edit().clear().apply();
+      assertEquals(0, CoreActivity.rapidMode(input));
+    }
+  }
+
+  /** The depth of field's focus (1.1.8, wish of the project owner, 28.11.2026): a button beside "Depth of field",
+   *  Dynamic by default, a press Static and back (sent to the renderer), lit only while the depth of field is on; its
+   *  help line under the effects. */
+  @Test public void dofFocusBesideTheDepthOfField() throws Exception {
+    try (var controller = Robolectric.buildActivity(Activity.class).create()) {
+      Activity activity = controller.get();
+      android.content.SharedPreferences g = activity.getSharedPreferences(CoreActivity.GRAPHICS_PREFS, 0);
+      g.edit().clear().apply();
+      assertFalse(CoreMenu.dofStatic(g));
+      CoreMenu menu = new CoreMenu(activity, null, false, 1920, 1080);
+      Method show = CoreMenu.class.getDeclaredMethod("showPage", int.class, boolean.class); show.setAccessible(true);
+      show.invoke(menu, 1, false);  // DISPLAY
+      View root = (View) field(menu, "root");
+      ArrowSelector dof = selectorNamed(root, activity.getString(R.string.ingame_dof));
+      Button focus = findButton(root, activity.getString(R.string.ingame_dof_focus));
+      assertNotNull(dof);
+      assertNotNull(focus);
+      assertSame("beside the depth of field", dof.getParent(), focus.getParent());
+      assertTrue(focus.getText().toString().endsWith(activity.getString(R.string.ingame_dof_dynamic)));
+      assertTrue("lit: the depth of field is on (Light) by default", focus.isSelected());
+      assertTrue(hasText(root, activity.getString(R.string.ingame_dof_help)));
+      focus.performClick();
+      assertTrue(CoreMenu.dofStatic(g));
+      assertEquals(Boolean.TRUE, Bridge.dofStatic);
+      assertTrue(focus.getText().toString().endsWith(activity.getString(R.string.ingame_dof_static)));
+      // the depth of field off: the focus stays as chosen, unlit
+      dof.setIndex(1);
+      assertTrue(dof.step(-1));
+      assertEquals(0, CoreMenu.dofLevel(g));
+      assertEquals(0, Bridge.dof);
+      assertFalse(focus.isSelected());
+      assertTrue(focus.getText().toString().endsWith(activity.getString(R.string.ingame_dof_static)));
+      focus.performClick();
+      assertFalse(CoreMenu.dofStatic(g));
+      assertEquals(Boolean.FALSE, Bridge.dofStatic);
+      assertFalse(focus.isSelected());
+      assertTrue(dof.step(1));
+      assertTrue(focus.isSelected());
     }
   }
 
