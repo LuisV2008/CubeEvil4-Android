@@ -1,22 +1,13 @@
-# Port patch, "First person: hide head and hair" (runtime/first_person.cpp): the parts high above Leon's feet are collapsed
-# after the game placed them (cPlayer move and setLaserSight). Off unless the app menu sets a hide step.
---- a/src/game/player.cpp	2026-11-28 20:07:00.711476890 -0500
-+++ b/src/game/player.cpp	2026-11-28 20:07:00.895476890 -0500
-@@ -27,2 +27,3 @@
- #include "shape.h"
-+extern "C" void re4_first_person_hide(cPlayer* pl); /* port: runtime/first_person.cpp */
- 
-@@ -369,2 +370,3 @@
-     PartsWorldPosCalc(this);
-+    re4_first_person_hide(this); /* port: "First person" */
-     if (!DbgFlagChk(pG, DBG_PL_NOHIT)) {
---- a/src/game/pl_class.cpp	2026-11-28 20:07:00.715476890 -0500
-+++ b/src/game/pl_class.cpp	2026-11-28 20:07:00.895476890 -0500
-@@ -26,2 +26,3 @@
- #include "em_sub.h"
-+extern "C" void re4_first_person_hide(cPlayer* pl); /* port: runtime/first_person.cpp */
- 
-@@ -1404,2 +1405,3 @@
-     Wep->m_pWep->partsWorldCalc();
-+    re4_first_person_hide(this); /* port: "First person" */
-     Wep->m_pWep->flag.on(cObjWep::F_ON_LASER_SIGHT_D);
+# Port patch, "First person: hide head and hair" (runtime/first_person.cpp): Leon's head, hair and eye models are not
+# drawn while the first-person camera runs (they still cast shadows). Off unless the app menu sets a hide step.
+--- a/src/game/trans.cpp
++++ b/src/game/trans.cpp
+@@ -35,2 +35,3 @@
+ #include "pl_npc.h"
++extern "C" int re4_first_person_hidden(const void* info); /* port: runtime/first_person.cpp */
+ #include "gx_sub.h"
+@@ -1087,3 +1088,3 @@
+         }
+-        if (!(info->be_flag & 8)) {
++        if (!(info->be_flag & 8) || (!StaFlagChk(pG, STA_PROC_SHD_TEX) && re4_first_person_hidden(info))) { /* port: "First person" */
+             info = info->pList;

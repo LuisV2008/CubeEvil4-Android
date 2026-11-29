@@ -103,6 +103,7 @@ extern "C" void re4_add_frame_hook(void (*hook)(unsigned));  // runtime/pad.cpp
 extern "C" void re4_qte_auto(int on);                          // runtime/qte_touch.cpp
 
 int re4CheatPerform(int what);
+int re4_case_sort(int size);  // runtime/case_sort.cpp
 int PlSetCostume();  // pl_sub.cpp
 int PlIsArmor();     // pl_sub.cpp
 extern "C" long re4_trace_free_at(void);  // runtime/state_trace.cpp (RE4_TEST_LEON_JACKET)
@@ -171,6 +172,8 @@ const char* actionName(int what)
         return "extra games";
     case 10:
         return "refill ammo";
+    case 11:
+        return "sort case";
     }
     return "?";
 }
@@ -1410,6 +1413,9 @@ int re4CheatPerform(int what)
         result = filled ? 1 : 2;
         break;
     }
+    case 11:
+        result = re4_case_sort((s8) SubScreenWk.board_size);
+        break;
     default:
         return 0;
     }

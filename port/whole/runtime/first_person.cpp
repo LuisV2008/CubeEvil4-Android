@@ -5,6 +5,7 @@
 #include "vec.h"
 #include "global.h"
 #include "player.h"
+#include "pl_body.h"
 
 #include <atomic>
 #include <math.h>
@@ -16,8 +17,9 @@ namespace {
 std::atomic<int> gOn(0);
 std::atomic<int> gHeight(1700);  // game units above Leon's position
 std::atomic<int> gForward(250);  // game units ahead of Leon along the horizontal viewing direction
-std::atomic<int> gHide(0);       // 0 off; 1..4: parts above 1900 - 150 * step units over the feet are hidden
-int gHideLogged = -1;
+std::atomic<int> gHide(0);       // 0 off; 1 or more: Leon's head, hair and eyes are not drawn
+u32 gCameraFrame = 0;            // pG->Frame_cnt of the last first-person camera frame
+bool gCameraSeen = false;
 }  // namespace
 
 extern "C" {
@@ -54,6 +56,8 @@ void re4_first_person(Vec* campos, Vec* target, f32* walkRatio)
         changed = true;
     }
     *walkRatio = 0.0f;  // no camera lag while Leon moves
+    gCameraFrame = pG->Frame_cnt;
+    gCameraSeen = true;
     const float dx = target->x - campos->x;
     const float dy = target->y - campos->y;
     const float dz = target->z - campos->z;
@@ -73,34 +77,17 @@ void re4_first_person(Vec* campos, Vec* target, f32* walkRatio)
     target->z = campos->z + dz;
 }
 
-// player.cpp / pl_class.cpp, after the game placed the parts: the parts high above the feet are collapsed to a point.
-void re4_first_person_hide(cPlayer* pl)
+// trans.cpp, while a model is drawn: 1 for Leon's own head, hair and eye models while the first-person camera runs.
+// Only those three models: the body, the hands and the weapon are drawn as always. In cutscenes and other cameras
+// re4_first_person is not called, so the head comes back by itself.
+int re4_first_person_hidden(const void* info)
 {
-    const int step = gHide.load(std::memory_order_relaxed);
-    if (!gOn.load(std::memory_order_relaxed) || step <= 0 || !pl) {
-        return;
+    if (!gOn.load(std::memory_order_relaxed) || gHide.load(std::memory_order_relaxed) <= 0 || !gCameraSeen ||
+        pG->Frame_cnt - gCameraFrame > 2 || !pPL || !pPL->Body) {
+        return 0;
     }
-    const float cut = 1900.0f - 150.0f * (float) step;
-    const int n = pl->nParts;
-    const int logIt = step != gHideLogged;
-    gHideLogged = step;
-    for (int i = 0; i < n; i++) {
-        cParts* p = pl->getPartsPtr(i);
-        if (!p) {
-            continue;
-        }
-        const float rel = p->world.y - pl->pos.y;
-        if (logIt) {
-            re4_log("first person: part %d at height %.0f%s", i, rel, rel > cut ? " (hidden)" : "");
-        }
-        if (rel > cut) {
-            for (int r = 0; r < 3; r++) {
-                for (int c = 0; c < 3; c++) {
-                    p->mat[r][c] = 0.0f;
-                }
-            }
-        }
-    }
+    const cPlBody* body = pPL->Body;
+    return info && (info == body->m_pFace || info == body->m_pHead || info == body->m_pHair);
 }
 
 }  // extern "C"

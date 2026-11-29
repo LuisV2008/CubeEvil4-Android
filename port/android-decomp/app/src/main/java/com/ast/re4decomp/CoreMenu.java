@@ -2342,6 +2342,8 @@ final class CoreMenu extends Dialog {
     MenuLayout.Buttons inventory = cheatRow(unlocks);
     cheatButton(inventory, 2, R.string.ingame_cheat_case);
     cheatButton(inventory, 3, R.string.ingame_cheat_money);
+    // "Sort case" (modification; runtime/cheats.cpp action 11)
+    cheatButton(cheatRow(unlocks), 11, R.string.ingame_cheat_sort);
     // "Refill ammo" beside it (1.1.0, the project owner, 21.11.2026: "Munition auffüllen", runtime/cheats.cpp action 10)
     MenuLayout.Buttons ammo = cheatRow(labelledOptions(R.string.ingame_side_stacking));
     // (the project owner's design of 21.11.2026) an arrow selector: Standard > 250 > 500 > 999 > Standard
@@ -2854,6 +2856,7 @@ final class CoreMenu extends Dialog {
         else if (done == 2 && (what == 1 || (what >= 5 && what <= 9))) text = getContext().getString(R.string.ingame_cheat_raised, s(label));
         else if (done == 2) text = getContext().getString(R.string.ingame_cheat_already, s(label));
         else if (done == 0) text = s(R.string.ingame_cheat_not_now);
+        else if (done == -1 && what == 11) text = s(R.string.ingame_cheat_sort_failed);
         else if (done == -1) text = s(R.string.ingame_cheat_no_room);
         else if (done == 3) text = s(R.string.ingame_cheat_queued);
         else text = s(R.string.ingame_cheat_unsupported);

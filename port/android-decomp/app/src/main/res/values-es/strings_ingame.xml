@@ -661,4 +661,6 @@
     <string name="ingame_fp_height">Primera persona: altura de los ojos (1 baja, 5 alta)</string>
     <string name="ingame_fp_forward">Primera persona: cámara adelante (1 cerca, 5 lejos)</string>
     <string name="ingame_fp_hide">Primera persona: ocultar cabeza y pelo (0 no, 4 oculta más)</string>
+    <string name="ingame_cheat_sort">Ordenar maletín</string>
+    <string name="ingame_cheat_sort_failed">No se pudo ordenar el maletín: no se cambió nada.</string>
 </resources>
