@@ -27,6 +27,7 @@
 #include "player.h"
 #include "pl_wep.h"
 #include "pl_sub.h"
+#include "joy.h"
 
 #include <math.h>
 #include <stdlib.h>
@@ -80,7 +81,13 @@ float value(u32 b)
     return f;
 }
 
-// Where Leon may move while he aims; else why not (the log)
+// Modification (villageNight4): a gun reloading (routine 0/6, the weapon's r_no_2 4), with or without the aim
+bool reloading(cPlayer* pl)
+{
+    return pl->r_no_0 == 0 && pl->r_no_1 == 6 && pl->r_no_2 == 4 && PlGetWeaponNo() != 0x10;
+}
+
+// Where Leon may move while he aims or reloads; else why not (the log)
 const char* why(cPlayer* pl)
 {
     if (!pG || !pl || pG->Rno0 != 3) {
@@ -110,6 +117,9 @@ const char* why(cPlayer* pl)
     }
     if (pl->r_no_1 == 6 && set && PlGetWeaponNo() != 0x10) {
         return 0;  // a gun set or firing
+    }
+    if (reloading(pl)) {
+        return 0;
     }
     return "not aiming";
 }
@@ -145,6 +155,12 @@ void moveHook(unsigned frame)
         return;
     }
     float len = sqrtf(x * x + y * y);
+    // reloading without the aim the app sends nothing: the game's own main stick then
+    if (len < kDead && pl && pG && pG->Rno0 == 3 && reloading(pl)) {
+        x = (float) Joy[0].stickX / 72.0f;
+        y = (float) Joy[0].stickY / 72.0f;
+        len = sqrtf(x * x + y * y);
+    }
     if (len < kDead) {
         return;
     }
@@ -222,6 +238,12 @@ extern "C" void re4_core_move_aim(float x, float y)
     hook();
     __atomic_store_n(&gXBits, bits(x), __ATOMIC_RELAXED);
     __atomic_store_n(&gYBits, bits(y), __ATOMIC_RELAXED);
+}
+
+// The frame hook also without "Move and aim": walking while reloading needs it (called each frame by the legs)
+extern "C" void re4_move_aim_hook(void)
+{
+    hook();
 }
 
 // For the legs (move_aim_legs.cpp), once a frame after his routine: 1 and the move of this frame (x right, y forward,

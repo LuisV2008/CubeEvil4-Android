@@ -45,6 +45,7 @@ extern cPlayer* pPL;
 extern "C" void re4_log(const char* fmt, ...);
 extern "C" int re4_move_aim_moved(float* x, float* y, float* speed);
 extern "C" int re4_move_aim_aiming(void);
+extern "C" void re4_move_aim_hook(void);
 
 namespace {
 
@@ -403,6 +404,7 @@ struct Init {
 // Patch 0262 (cPlayer::move, after his routine): the legs while he moves with the aim
 void re4_move_aim_legs(cPlayer* pl)
 {
+    re4_move_aim_hook();
     float x = 0.0f, y = 0.0f, v = 0.0f;
     const bool moved = re4_move_aim_moved(&x, &y, &v) != 0;
     if (!pl || pl != pPL || !pl->m_MotTbl) {
