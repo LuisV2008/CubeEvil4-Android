@@ -1,0 +1,93 @@
+--- a/src/game/act_btn.cpp
++++ b/src/game/act_btn.cpp
+@@ -13,6 +13,7 @@
+ #include "pl_sub.h"
+ #include "sce_sys.h"
+ #include "sce_at.h"
++#include "item.h"
+ 
+ cActionButton ActBtn;
+ 
+@@ -35,6 +36,39 @@
+     setStopFlagOld(stop);
+ }
+ 
++extern "C" int re4_extras_pickup(void); /* port (patch 0901): runtime/aim_options.cpp, "Auto-pickup" */
++
++/* port (patch 0901): "Auto-pickup": an item prompt (ammo, herb, pesetas) is taken as if the action button were
++   pressed. After one try the same spot waits 300 frames (a full case leaves the item where it is). */
++static int autoPickup(int type, void* arg, int btn)
++{
++    static void* last = 0;
++    static u32 until = 0;
++    ITEM_INFO info;
++    SCE_AT_DATA* at;
++
++    if (!re4_extras_pickup() || type != ACT_FUNC_SCE_AT || btn != DISP_A_NORMAL || arg == 0) {
++        return 0;
++    }
++    if (SceSys.m_item_get != 0) {
++        return 0;
++    }
++    at = (SCE_AT_DATA*) arg;
++    if (at->id != SCEAT_ID_ITEM) {
++        return 0;
++    }
++    itemInfo(((SCE_AT_ITEM*) at)->item.item_id, &info);
++    if (info.type != 2 && info.type != 6 && info.type != 8) {
++        return 0;
++    }
++    if (last == arg && (s32) (until - pG->Frame_cnt) > 0) {
++        return 0;
++    }
++    last = arg;
++    until = pG->Frame_cnt + 300;
++    return 1;
++}
++
+ // Per-frame: walks the prompts from the highest slot, skips those the player state refuses,
+ // shows the first valid one (unless Disp_flg 0x1000 hides prompts or flags bit3) and, when its
+ // button test passes, runs the action (type 0 call, 1 SceExec task, 2 scenario area action
+@@ -65,7 +99,7 @@
+         if (!DpfFlagChk(pG, DPF_ACTBTN) && !(w->flags & ACTCTR_NO_DISP)) {
+             disp(w);
+         }
+-        if (checkButton(w) == 1 && w->func != 0) {
++        if ((checkButton(w) == 1 || autoPickup(w->type, w->arg, w->btn)) && w->func != 0) {
+             int flag = 1;
+ 
+             if (w->flags & ACTCTR_NO_SUSPEND) {
+--- a/src/em10/em10.cpp
++++ b/src/em10/em10.cpp
+@@ -14044,6 +14044,8 @@
+ #undef DM_SMALL_RND2
+ #undef DM_SMALL_RND3
+ 
++extern "C" void re4_headshot_slowmo(void); /* port (patch 0901): runtime/aim_options.cpp */
++
+ // R0 2 / R1 == 0x01 Dm_Head: the head shot stagger (motions 0x2C / 0x2E / 0x30 by side): the cap
+ // (cObj12 pCap) or glasses may fly off, the head-hit voice plays, and the kick prompt is offered;
+ // back to the walk when the motion ends.
+@@ -14091,6 +14093,7 @@
+         }
+         w->Timer = 15;
+         w->Timer3 = 2;
++        re4_headshot_slowmo(); /* port (patch 0901): "Slow motion (head)" */
+         if (w->pCap) {
+             if ((u8) (Rnd() % 10) > 4 || em->type == 2) {
+                 switch (w->Cap_type) {
+--- a/src/game/game.cpp
++++ b/src/game/game.cpp
+@@ -587,10 +587,10 @@
+ // Rno0 == 3: one frame of play, running every manager in turn. The Z button opens the option
+ // screen (Rno0 = 6) when OptionOpenCheck allows.
+ // instant slot (patch 0111)
+-extern "C" int re4_instant_game_tick(void); int re4_photo_frame(); /* photo mode: patch 0243, runtime/photo_mode.cpp */
++extern "C" int re4_instant_game_tick(void); int re4_photo_frame(); extern "C" void re4_extras_frame(void); /* photo mode: patch 0243, runtime/photo_mode.cpp */
+ void gameMainLoop()
+ {
+-    if (re4_instant_game_tick() || re4_photo_frame()) return; /* port (patch 0243): photo mode leaves the frame out */
++    if (re4_instant_game_tick() || re4_photo_frame()) return; re4_extras_frame(); /* port (patch 0901) */ /* port (patch 0243): photo mode leaves the frame out */
+     static int other_slow = 3;
+     static int preb_slow_flg = 1;
+     static f32 player_Seq_speed = 0.6f;

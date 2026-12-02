@@ -445,6 +445,7 @@ public final class CoreBridge {
    *  Ganado with HUNK's neck break from The Mercenaries (always fatal); with a parasite out, kneeling or from behind his
    *  own kick and suplex. */
   public static native void setNeckBreak(boolean on);
+  public static native void setExtras(int mask);
   /**
    * A tap on the picture at (x, y) pixels of the surface (CoreActivity): the core uses it in the
    * game's sub screens (runtime/menu_touch.cpp: tabs, the attache case, its command menu); cores

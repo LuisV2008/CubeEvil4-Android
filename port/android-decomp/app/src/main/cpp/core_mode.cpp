@@ -131,6 +131,7 @@ struct CoreApi {
   void (*setFirstPersonView)(int, int){};   // optional (1.1.8): "First person" eye height and forward offset
   void (*setLeonJacket)(int){};   // optional (cores since 17.11.2026, 1.0): the cheat "Leon's jacket"
   void (*setNeckBreak)(int){};    // optional (cores since 1.2.2): the cheat "HUNK's neck break"
+  void (*setExtras)(int){};       // optional: "Auto-pickup" and "Slow motion (head)"
   void (*mouseMenu)(float, float, int){};  // optional (cores since 1.1.0): the mouse in the game's menus
   void (*quickReload)(void){};    // optional (cores since 1.1.0): one reload without the aim
   int (*quickWeapon)(int, char *, int, int *){};  // optional (cores since 1.1.7): "Quick weapon switch"
@@ -497,6 +498,7 @@ void loadCore(JNIEnv *env) {
   api.setLeonJacket = reinterpret_cast<void (*)(int)>(dlsym(api.main, "re4_core_set_leon_jacket"));
   api.setFirstPersonView = reinterpret_cast<void (*)(int, int)>(dlsym(api.main, "re4_core_set_first_person_view"));
   api.setNeckBreak = reinterpret_cast<void (*)(int)>(dlsym(api.main, "re4_core_set_neck_break"));
+  api.setExtras = reinterpret_cast<void (*)(int)>(dlsym(api.main, "re4_core_set_extras"));
   api.mouseMenu = reinterpret_cast<void (*)(float, float, int)>(dlsym(api.main, "re4_core_mouse_menu"));
   api.quickReload = reinterpret_cast<void (*)(void)>(dlsym(api.main, "re4_core_quick_reload"));
   api.quickWeapon = reinterpret_cast<int (*)(int, char *, int, int *)>(dlsym(api.main, "re4_core_quick_weapon"));
@@ -3603,6 +3605,7 @@ void useCoreProcess(const std::string &why) {
   api.setLeonJacket = re4ipc_set_leon_jacket;
   api.setFirstPersonView = re4ipc_set_first_person_view;
   api.setNeckBreak = re4ipc_set_neck_break;
+  api.setExtras = re4ipc_set_extras;
   api.mouseMenu = re4ipc_mouse_menu;
   api.quickReload = re4ipc_quick_reload;
   api.quickWeapon = re4ipc_quick_weapon;
@@ -4613,6 +4616,11 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setLeonJacke
 extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setNeckBreak(JNIEnv *, jclass, jboolean on) {
   if (api.setNeckBreak) api.setNeckBreak(on ? 1 : 0);
 }
+
+extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setExtras(JNIEnv *, jclass, jint mask) {
+  if (api.setExtras) api.setExtras(mask);
+}
+
 
 extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setGentleQte(JNIEnv *, jclass, jboolean on) {
   if (api.setGentleQte) api.setGentleQte(on ? 1 : 0);

@@ -185,6 +185,8 @@ final class CoreMenu extends Dialog {
     /** "First person" (1.1.8). */
     void firstPersonChanged(boolean on);
     void survivalChanged(boolean on);
+    void autoPickupChanged(boolean on);
+    void slowmoChanged(boolean on);
     /** The cheat "Neck break (HUNK)" (1.2.2, ENEMIES AND WORLD beside "Bloody mode"; CoreActivity.NECK_BREAK holds it). */
     void neckBreakChanged(boolean on);
     /** "More enemies" (1.1.0, ENEMIES AND WORLD): a new seed each time it goes on, 0 off (CoreActivity.MORE_ENEMIES). */
@@ -2532,6 +2534,11 @@ final class CoreMenu extends Dialog {
     MenuLayout.Buttons survival = cheatRow(advanced);
     toggle(survival, R.string.ingame_survival, game.getBoolean(CoreActivity.MERC_SURVIVAL, false),
         on -> host.survivalChanged(on));
+    MenuLayout.Buttons extras = cheatRow(advanced);
+    toggle(extras, R.string.ingame_auto_pickup, game.getBoolean(CoreActivity.AUTO_PICKUP, false),
+        on -> host.autoPickupChanged(on));
+    toggle(extras, R.string.ingame_head_slowmo, game.getBoolean(CoreActivity.HEAD_SLOWMO, false),
+        on -> host.slowmoChanged(on));
     // "Neck break (HUNK)" beside it (1.2.2, GitHub issue 401, the project owner: "noch in 1.2.2"): Leon finishes a
     // staggered Ganado as HUNK does in The Mercenaries; off by default
     toggle(survival, R.string.ingame_cheat_neck_break, game.getBoolean(CoreActivity.NECK_BREAK, false),
@@ -2543,6 +2550,8 @@ final class CoreMenu extends Dialog {
     help(R.string.ingame_cheat_bloody_help);
     help(R.string.ingame_first_person_help);
     help(R.string.ingame_survival_help);
+    help(R.string.ingame_auto_pickup_help);
+    help(R.string.ingame_head_slowmo_help);
     help(R.string.ingame_cheat_neck_break_help);
     help(R.string.ingame_cheats_help);
     playerCharacter();

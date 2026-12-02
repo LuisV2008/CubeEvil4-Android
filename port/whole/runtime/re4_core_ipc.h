@@ -92,6 +92,7 @@ enum MsgType : uint32_t {
     kFirstPersonView = 65,  // a = eye height, b = forward offset ("First person", no reply; re4_core_set_first_person_view, 1.1.8)
     kLeonJacket = 48,      // a = on: the cheat "Leon's jacket" (no reply; re4_core_set_leon_jacket, 1.0)
     kNeckBreak = 57,       // a = on: the cheat "HUNK's neck break" (no reply; re4_core_set_neck_break, 1.2.2)
+    kSetExtras = 66,        // a = bits: 1 "Auto-pickup", 2 "Slow motion (head)" (no reply; re4_core_set_extras)
     kPhotoInput = 53,      // a, b, c = the free camera's input (no reply; re4_core_photo_input, 1.1.0)
     kPhotoMode = 52,       // a = op (1 on, 0 off, 2 mask), b = the mask (no reply; re4_core_photo_mode, 1.1.0)
     kSetMoreEnemies = 51,  // a = the seed of "More enemies", 0 off (no reply; re4_core_set_more_enemies, 1.1.0)

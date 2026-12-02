@@ -221,6 +221,45 @@ int re4_survival(void)
     return gSurvival.load(std::memory_order_relaxed);
 }
 
+// "Auto-pickup" (bit 0) and "Slow motion (head)" (bit 1): one word from the app (re4_core_set_extras, patch 0901)
+static std::atomic<int> gExtras(0);
+static int gSlowLeft = 0;   // frames of slow motion left
+static u32 gSlowLast = 0;   // Frame_cnt of the last one
+static bool gSlowSeen = false;
+int re4_extras_pickup(void)
+{
+    return gExtras.load(std::memory_order_relaxed) & 1;
+}
+void re4_core_set_extras(int mask)
+{
+    gExtras.store(mask & 3);
+}
+// patch 0901, em10.cpp Dm_Head: a head shot stagger begins; the game's own slow motion (STA_SLOW: Leon at 0.6, the
+// rest every third frame) for 40 frames, then at least 150 frames before the next
+void re4_headshot_slowmo(void)
+{
+    if (!(gExtras.load(std::memory_order_relaxed) & 2) || !pG || gSlowLeft > 0 || StaFlagChk(pG, STA_SLOW)) {
+        return;
+    }
+    if (gSlowSeen && (u32) (pG->Frame_cnt - gSlowLast) < 150) {
+        return;
+    }
+    gSlowSeen = true;
+    gSlowLast = pG->Frame_cnt;
+    gSlowLeft = 40;
+    StaFlagOn(pG, STA_SLOW);
+}
+// patch 0901, the top of gameMainLoop
+void re4_extras_frame(void)
+{
+    if (gSlowLeft > 0) {
+        if (--gSlowLeft == 0 || !(gExtras.load(std::memory_order_relaxed) & 2)) {
+            gSlowLeft = 0;
+            StaFlagOff(pG, STA_SLOW);
+        }
+    }
+}
+
 void re4_aim_set(int bits)
 {
     gSurvival.store((bits >> 17) & 1);

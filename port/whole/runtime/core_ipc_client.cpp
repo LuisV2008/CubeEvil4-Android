@@ -1105,6 +1105,12 @@ void re4ipc_set_neck_break(int on)
     post(kNeckBreak, on ? 1 : 0, 0, 0);
 }
 
+// "Auto-pickup" and "Slow motion (head)": to the core process, no reply
+void re4ipc_set_extras(int mask)
+{
+    post(kSetExtras, mask, 0, 0);
+}
+
 void re4ipc_set_gentle_qte(int on)
 {
     post(kSetGentleQte, on ? 1 : 0, 0, 0);

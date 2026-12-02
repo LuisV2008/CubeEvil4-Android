@@ -296,6 +296,12 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
   /** "First person" (1.1.8, GAME_PREFS): off by default. */
   static final String FIRSTPERSON = "firstPersonMode";
   static final String MERC_SURVIVAL = "mercSurvival";
+  static final String AUTO_PICKUP = "autoPickup";
+  static final String HEAD_SLOWMO = "headSlowmo";
+  /** Bit 1 "Auto-pickup", bit 2 "Slow motion (head)" for CoreBridge.setExtras. */
+  static int extrasMask(android.content.SharedPreferences p) {
+    return (p.getBoolean(AUTO_PICKUP, false) ? 1 : 0) | (p.getBoolean(HEAD_SLOWMO, false) ? 2 : 0);
+  }
   /** "First person" eye height and forward offset (1.1.8, INPUT_PREFS), game units. */
   static final String FP_HEIGHT = "fpHeight";
   static final String FP_FORWARD = "fpForward";
@@ -768,6 +774,7 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
       CoreBridge.setBloody(bloody);
       CoreBridge.setFirstPerson(getSharedPreferences(GAME_PREFS, MODE_PRIVATE).getBoolean(FIRSTPERSON, false));
       CoreBridge.setSurvival(getSharedPreferences(GAME_PREFS, MODE_PRIVATE).getBoolean(MERC_SURVIVAL, false));
+      CoreBridge.setExtras(extrasMask(getSharedPreferences(GAME_PREFS, MODE_PRIVATE)));
       CoreBridge.setFirstPersonView(getSharedPreferences(INPUT_PREFS, MODE_PRIVATE).getInt(FP_HEIGHT, 1700), getSharedPreferences(INPUT_PREFS, MODE_PRIVATE).getInt(FP_FORWARD, 250) + 1000 * getSharedPreferences(INPUT_PREFS, MODE_PRIVATE).getInt(FP_HIDE, 0));
       // the cheat "Neck break (HUNK)" (1.2.2; a test script's RE4_NECK_BREAK wins)
       if (!settings.contains("RE4_NECK_BREAK=")) {
@@ -1728,6 +1735,17 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
       Log.i(TAG, "cheats: all " + (weapons ? "weapons" : "tune-ups") + " at the merchant " + (on ? "on" : "off"));
       CoreBridge.setMerchantAll(merchantBits(g));
     }
+
+    @Override public void autoPickupChanged(boolean on) {
+      getSharedPreferences(GAME_PREFS, MODE_PRIVATE).edit().putBoolean(AUTO_PICKUP, on).apply();
+      CoreBridge.setExtras(extrasMask(getSharedPreferences(GAME_PREFS, MODE_PRIVATE)));
+    }
+
+    @Override public void slowmoChanged(boolean on) {
+      getSharedPreferences(GAME_PREFS, MODE_PRIVATE).edit().putBoolean(HEAD_SLOWMO, on).apply();
+      CoreBridge.setExtras(extrasMask(getSharedPreferences(GAME_PREFS, MODE_PRIVATE)));
+    }
+
 
     @Override public void survivalChanged(boolean on) {
       getSharedPreferences(GAME_PREFS, MODE_PRIVATE).edit().putBoolean(MERC_SURVIVAL, on).apply();
