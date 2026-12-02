@@ -23,6 +23,11 @@
     <string name="ingame_laser_blue">Bleu</string>
     <string name="ingame_laser_green">Vert</string>
     <string name="ingame_laser_yellow">Jaune</string>
+    <string name="ingame_aim_sight">Aide à la visée</string>
+    <string name="ingame_aim_sight_beam">Rayon laser</string>
+    <string name="ingame_aim_sight_dot">Point laser</string>
+    <string name="ingame_aim_sight_cross">Réticule</string>
+    <string name="ingame_aim_sight_help">Aide à la visée : le rayon laser du jeu, seulement son point sur la cible, un petit réticule là où part le tir, ou rien. La visée et le verrouillage restent les mêmes.</string>
     <string name="ingame_postprocessing">Post-traitement</string>
     <string name="ingame_effects">Effets</string>
     <string name="ingame_optional_features">Facultatif</string>
@@ -42,8 +47,6 @@
     <string name="ingame_side_assign">Attribuer</string>
     <string name="ingame_side_profile">Profil</string>
     <string name="ingame_side_options">Options</string>
-    <string name="ingame_side_basic_weapons">Armes de base</string>
-    <string name="ingame_side_explosive_weapons">Armes explosives</string>
     <string name="ingame_side_unlocks">Déblocages</string>
     <string name="ingame_side_stacking">Empilable</string>
     <string name="ingame_side_random">Aléatoire</string>
@@ -73,6 +76,10 @@
     <string name="ingame_hud_hz">Hz de l\'écran</string>
     <string name="ingame_hud_time">H:M:S depuis le début</string>
     <string name="ingame_hud_help">H:M:S est le temps de jeu du jeu lui-même, gardé dans chaque sauvegarde comme sur GameCube. Le temps passé dans ce menu ou en arrière-plan ne compte pas.</string>
+    <string name="ingame_hud_temperature">Température</string>
+    <string name="ingame_hud_battery">Niveau de batterie</string>
+    <string name="ingame_hud_battery_word">Batterie</string>
+    <string name="ingame_hud_temperature_help">Température\u00A0: celle du processeur (CPU) là où Android laisse les applis la lire, sinon celle de la batterie («\u00A0Batterie\u00A0»). Jaune puis rouge quand Android signale que l’appareil chauffe.</string>
     <string name="ingame_skip_intro">Passer l’intro</string>
     <string name="ingame_skip_intro_help">Passer l’intro : au démarrage, le jeu va directement à son menu titre, sans les logos ni l’avertissement de santé (au prochain démarrage).</string>
     <string name="ingame_photo_mode">Mode photo</string>
@@ -132,6 +139,7 @@
     <string name="ingame_rt_shadows_why_memory">moins de 4 Go de mémoire</string>
     <string name="ingame_resolution_line">Résolution\u00A0: %1$d × %2$d pixels (niveau %3$s) · écran %4$d × %5$d · s’applique à la fermeture du menu. Les niveaux plus élevés demandent plus de puissance.</string>
     <string name="ingame_resolution_line_auto">Résolution\u00A0: %1$d × %2$d pixels (niveau %3$s, Dynamique) · écran %4$d × %5$d · s’applique à la fermeture du menu. Dynamique descend d’un niveau tant que le GPU ne suit pas.</string>
+    <string name="ingame_resolution_above60">Avec 60 FPS, ce niveau dépasse %1$s×, le niveau que le benchmark a mesuré pour 60 FPS sur cet appareil : 60 FPS peuvent retomber à 30 encore et encore. Dynamique garde 60 FPS plus longtemps (jusqu’à %1$s×, un niveau plus bas tant que le GPU ne suit pas).</string>
 
     <string name="ingame_controls">Commandes</string>
     <string name="ingame_touch_controls">Commandes tactiles</string>
@@ -157,7 +165,7 @@
     <string name="ingame_auto_aim_help">Visée auto : quand tu lèves ton arme, la visée saute sur l’ennemi le plus proche devant toi et le suit un instant (l’aide à la visée du jeu).</string>
     <string name="ingame_always_run_help">Toujours courir : Leon court dès que tu te déplaces ; maintiens le bouton de course (par ex. B) pour marcher.</string>
     <string name="ingame_body_turn">Tourner Leon à la souris / zone de vue</string>
-    <string name="ingame_body_turn_help">Tourner Leon à la souris / zone de vue\u00A0: bouger la souris ou glisser de côté sur la zone de vue tactile fait tourner Leon\u00A0; haut et bas déplace la caméra comme avant. La visée ne change pas. «\u00A0Vitesse de rotation\u00A0», à côté, rend la rotation de Leon plus rapide ou plus lente (1× comme avant).</string>
+    <string name="ingame_body_turn_help">Tourner Leon à la souris / zone de vue\u00A0: bouger la souris, glisser de côté sur la zone de vue tactile ou pousser de côté le stick droit de la manette fait tourner Leon\u00A0; haut et bas déplace la caméra comme avant. La visée ne change pas. «\u00A0Vitesse de rotation\u00A0», à côté, rend la rotation de Leon plus rapide ou plus lente (1× comme avant).</string>
     <string name="ingame_body_turn_speed">Vitesse de rotation</string>
     <string name="ingame_gentle_qte">QTE plus doux (Professional)</string>
     <string name="ingame_gentle_qte_help">QTE plus doux\u00A0: en Professional, les séquences de boutons laissent autant de temps et demandent autant d’appuis qu’en Normal\u00A0; les dégâts et les ennemis restent ceux de Professional. Un doigt sur l’image appuie aussitôt sur les boutons d’une invite, dans toutes les difficultés.</string>
@@ -403,6 +411,33 @@
     <string name="ingame_cheat_rocket">Lance-roquettes</string>
     <string name="ingame_cheat_mine">Lance-mines</string>
     <string name="ingame_cheat_matilda">Matilda</string>
+    <string name="ingame_side_into_case">Dans la mallette</string>
+    <string name="ingame_cheat_pick_weapon">Arme</string>
+    <string name="ingame_cheat_pick_special">Arme spéciale</string>
+    <string name="ingame_cheat_pick_upgrade">Amélioration</string>
+    <string name="ingame_cheat_pick_grenade">Grenade</string>
+    <string name="ingame_item_tmp">TMP</string>
+    <string name="ingame_item_punisher">Punisher</string>
+    <string name="ingame_item_handgun">Pistolet</string>
+    <string name="ingame_item_red9">Red9</string>
+    <string name="ingame_item_blacktail">Blacktail</string>
+    <string name="ingame_item_shotgun">Fusil à pompe</string>
+    <string name="ingame_item_rifle">Fusil</string>
+    <string name="ingame_item_riot_gun">Riot Gun</string>
+    <string name="ingame_item_striker">Striker</string>
+    <string name="ingame_item_rifle_semi">Fusil (semi-auto)</string>
+    <string name="ingame_item_broken_butterfly">Broken Butterfly</string>
+    <string name="ingame_item_infinite_launcher">Lance-roquettes infini</string>
+    <string name="ingame_item_silencer">Silencieux</string>
+    <string name="ingame_item_stock_red9">Crosse (Red9)</string>
+    <string name="ingame_item_stock_tmp">Crosse (TMP)</string>
+    <string name="ingame_item_scope_rifle">Lunette (fusil)</string>
+    <string name="ingame_item_scope_semi">Lunette (fusil semi-auto)</string>
+    <string name="ingame_item_scope_infrared">Lunette infrarouge</string>
+    <string name="ingame_item_scope_mine">Lunette (lance-mines)</string>
+    <string name="ingame_item_flash_grenade">Grenade aveuglante</string>
+    <string name="ingame_item_incendiary">Grenade incendiaire</string>
+    <string name="ingame_item_hand_grenade">Grenade à main</string>
     <string name="ingame_cheat_case">Mallette XL</string>
     <string name="ingame_cheat_money">+1 000 000 PTAS</string>
     <string name="ingame_cheat_stack">Empiler les objets</string>
@@ -480,6 +515,7 @@
     <string name="ingame_map_fixed_key">Cette touche est fixe (croix, valider, retour).</string>
     <string name="ingame_map_use_keyboard">Appuyez sur une touche du clavier.</string>
     <string name="ingame_map_use_controller">Appuyez sur une touche de la manette.</string>
+    <string name="ingame_map_no_code">Android ne donne aucun code de touche à ce bouton\u00A0: il ne peut pas être attribué.</string>
     <string name="ingame_map_fixed_keyboard">Fixe : les flèches sont la croix, Entrée valide, Retour arrière revient.</string>
     <string name="ingame_map_fixed_controller">Fixe : le stick gauche déplace, le droit regarde, la croix reste la croix.</string>
     <string name="ingame_map_default">Par défaut : %1$s</string>
@@ -509,6 +545,8 @@
     <string name="ingame_more_enemies_help">Plus d’ennemis : environ 40 pour cent de Ganados ordinaires en plus dans une salle, à des endroits aléatoires, quelle que soit la difficulté ; dès la salle suivante. Les boss, les ennemis spéciaux et les vagues restent inchangés ; seulement dans l’histoire. La difficulté Berserker les a toujours.</string>
     <string name="ingame_cheat_bloody">Mode sanglant</string>
     <string name="ingame_cheat_bloody_help">Mode sanglant\u00A0: les flaques de sang des impacts et des ennemis tombés restent au sol jusqu’à ce que vous quittiez la salle, au lieu de s’effacer après quelques secondes. Jusqu’à 160 flaques à la fois (moins avec les effets réduits du mode Potato)\u00A0; les plus anciennes partent en premier, pour que les autres effets ne manquent jamais de place.</string>
+    <string name="ingame_cheat_neck_break">Brise-nuque (HUNK)</string>
+    <string name="ingame_cheat_neck_break_help">Brise-nuque (HUNK)\u00A0: Leon achève un Ganado sonné en lui brisant la nuque comme HUNK dans The Mercenaries\u00A0; toujours mortel. Si le parasite est sorti, il donne un coup de pied\u00A0; un Ganado à genoux ou pris par-derrière reçoit son coup de pied ou son suplex habituels.</string>
     <string name="ingame_dof_light">Léger</string>
     <string name="ingame_dof_strong">Fort</string>
     <string name="ingame_player_view">Vue du joueur</string>
@@ -666,7 +704,10 @@
     <string name="ingame_lang_read_failed">Le pack n’a pas pu être lu : %1$s</string>
     <string name="ingame_quick_weapon">Changement d\'arme rapide</string>
     <string name="ingame_quick_weapon_grenades">Grenades dans le cycle</string>
-    <string name="ingame_quick_weapon_help">Changement d\'arme rapide : changer d\'arme sans ouvrir la mallette, dans l\'ordre de la mallette (d\'en haut à gauche à en bas à droite) ; le couteau garde son propre bouton. Manette : croix gauche et droite (pas en visant ; le stick continue de marcher et de tourner) ou les touches attribuées à « Arme suivante » et « Arme précédente ». Clavier : 1 à 9 choisissent une arme, la molette de la souris les fait défiler (hors de la lunette). Tactile : toucher la jauge de vie ronde choisit l\'arme suivante ; glisser dessus vers la gauche la suivante, vers la droite la précédente. Grenades dans le cycle : les grenades aussi.</string>
+    <string name="ingame_quick_dpad">Croix seulement</string>
+    <string name="ingame_quick_swipe">Glisser seulement</string>
+    <string name="ingame_quick_both">Croix et glisser</string>
+    <string name="ingame_quick_weapon_help">Changement d\'arme rapide : changer d\'arme sans ouvrir la mallette, dans l\'ordre de la mallette (d\'en haut à gauche à en bas à droite) ; le couteau garde son propre bouton. Manette : croix gauche et droite (pas en visant ; le stick continue de marcher et de tourner) ou les touches attribuées à « Arme suivante » et « Arme précédente ». Clavier : 1 à 9 choisissent une arme, la molette de la souris les fait défiler (hors de la lunette). Tactile : toucher la jauge de vie ronde choisit l\'arme suivante ; glisser dessus vers la gauche la suivante, vers la droite la précédente. Croix seulement, Glisser seulement, Croix et glisser : lequel des deux change d\'arme (glisser : toucher et glisser sur la jauge de vie) ; les touches attribuées, le clavier et la molette de la souris changent toujours, sauf sur Désactivé. Grenades dans le cycle : les grenades aussi.</string>
     <string name="ingame_act_next_weapon">Arme suivante</string>
     <string name="ingame_act_prev_weapon">Arme précédente</string>
 </resources>

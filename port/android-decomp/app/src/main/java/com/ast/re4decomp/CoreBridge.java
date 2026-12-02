@@ -328,7 +328,8 @@ public final class CoreBridge {
   /** The minimap's "Treasures and items" (1.1.6, Display): 0 off, 1 the room's treasures (gold), items (blue) and blue
    *  medallions, 2 also those hidden in closed chests, crates and enemies (rings; runtime/minimap.cpp). */
   public static native void setMinimapPickups(int mode);
-  /** The laser sight's colour (CONTROLS, LASER SIGHT): 0 the game's red, 1 blue, 2 green, 3 yellow. */
+  /** The laser sight's colour (CONTROLS, LASER SIGHT): 0 the game's red, 1 blue, 2 green, 3 yellow; (1.2.3) the aim
+   *  sight in bits 4..7: 0 laser beam, 1 laser dot, 2 crosshair, 3 off (CoreActivity.laserSight). */
   public static native void setLaserColour(int colour);
   /** Vertex ring (experimental, for Mali): a new renderer takes it. */
   public static native void setVertexRing(boolean on);
@@ -440,6 +441,10 @@ public final class CoreBridge {
   /** The cheat "Costumes · Leon's jacket" (1.0, runtime/cheats.cpp, patch 0235): Leon keeps the brown jacket of chapter
    *  1 for the whole story; the story's Leon changes at once (his room starts again where he stands). */
   public static native void setLeonJacket(boolean on);
+  /** The cheat "Neck break (HUNK)" (1.2.2, GitHub issue 401; runtime/cheats.cpp, patch 0271): Leon finishes a staggered
+   *  Ganado with HUNK's neck break from The Mercenaries (always fatal); with a parasite out, kneeling or from behind his
+   *  own kick and suplex. */
+  public static native void setNeckBreak(boolean on);
   /**
    * A tap on the picture at (x, y) pixels of the surface (CoreActivity): the core uses it in the
    * game's sub screens (runtime/menu_touch.cpp: tabs, the attache case, its command menu); cores

@@ -22,6 +22,11 @@
     <string name="ingame_laser_blue">Azul</string>
     <string name="ingame_laser_green">Verde</string>
     <string name="ingame_laser_yellow">Amarelo</string>
+    <string name="ingame_aim_sight">Auxílio de mira</string>
+    <string name="ingame_aim_sight_beam">Feixe laser</string>
+    <string name="ingame_aim_sight_dot">Ponto laser</string>
+    <string name="ingame_aim_sight_cross">Retícula</string>
+    <string name="ingame_aim_sight_help">Auxílio de mira: o feixe laser do jogo, só o seu ponto no alvo, uma pequena retícula onde vai o tiro, ou nada. A mira e o travamento continuam iguais.</string>
     <string name="ingame_postprocessing">Pós-processamento</string>
     <string name="ingame_effects">Efeitos</string>
     <string name="ingame_optional_features">Opcional</string>
@@ -41,8 +46,6 @@
     <string name="ingame_side_assign">Mapear</string>
     <string name="ingame_side_profile">Perfil</string>
     <string name="ingame_side_options">Opções</string>
-    <string name="ingame_side_basic_weapons">Armas básicas</string>
-    <string name="ingame_side_explosive_weapons">Armas explosivas</string>
     <string name="ingame_side_unlocks">Desbloqueios</string>
     <string name="ingame_side_stacking">Empilhável</string>
     <string name="ingame_side_random">Aleatório</string>
@@ -72,6 +75,10 @@
     <string name="ingame_hud_hz">Hz da tela</string>
     <string name="ingame_hud_time">H:M:S desde o início</string>
     <string name="ingame_hud_help">H:M:S é o tempo de jogo do próprio jogo, guardado em cada salvamento como no GameCube. O tempo neste menu ou em segundo plano não conta.</string>
+    <string name="ingame_hud_temperature">Temperatura</string>
+    <string name="ingame_hud_battery">Nível da bateria</string>
+    <string name="ingame_hud_battery_word">Bateria</string>
+    <string name="ingame_hud_temperature_help">Temperatura: a do processador (CPU) onde o Android deixa os apps lerem; senão, a da bateria (\"Bateria\"). Amarela e vermelha quando o Android indica que o aparelho está esquentando.</string>
     <string name="ingame_skip_intro">Pular introdução</string>
     <string name="ingame_skip_intro_help">Pular introdução: ao iniciar, o jogo vai direto ao menu de título, sem os logotipos e o aviso de saúde (a partir do próximo início).</string>
     <string name="ingame_photo_mode">Modo foto</string>
@@ -131,6 +138,7 @@
     <string name="ingame_rt_shadows_why_memory">menos de 4 GB de memória</string>
     <string name="ingame_resolution_line">Resolução: %1$d × %2$d pixels (nível %3$s) · tela %4$d × %5$d · aplicada ao fechar o menu. Níveis mais altos exigem mais desempenho.</string>
     <string name="ingame_resolution_line_auto">Resolução: %1$d × %2$d pixels (nível %3$s, Dinâmica) · tela %4$d × %5$d · aplicada ao fechar o menu. A Dinâmica desce um nível enquanto a GPU não acompanha.</string>
+    <string name="ingame_resolution_above60">Com 60 FPS este nível está acima de %1$s×, o nível que o benchmark mediu para 60 FPS neste dispositivo: 60 FPS podem cair para 30 vezes sem conta. Dinâmica mantém 60 FPS durante mais tempo (até %1$s×, um nível abaixo enquanto a GPU não acompanha).</string>
 
     <string name="ingame_controls">Controles</string>
     <string name="ingame_touch_controls">Controles de toque</string>
@@ -156,7 +164,7 @@
     <string name="ingame_auto_aim_help">Mira automática: ao erguer a arma, a mira salta para o inimigo mais próximo à sua frente e o segue por um momento (a assistência de mira do próprio jogo).</string>
     <string name="ingame_always_run_help">Correr sempre: Leon corre sempre que você se move; segure o botão de correr (ex.: B) para andar.</string>
     <string name="ingame_body_turn">Girar Leon com mouse / área de visão</string>
-    <string name="ingame_body_turn_help">Girar Leon com mouse / área de visão: mover o mouse ou deslizar para os lados na área de visão de toque gira Leon; para cima e para baixo move a câmera como antes. A mira não muda. “Velocidade de giro”, ao lado, deixa o giro de Leon mais rápido ou mais lento (1× como antes).</string>
+    <string name="ingame_body_turn_help">Girar Leon com mouse / área de visão: mover o mouse, deslizar para os lados na área de visão de toque ou empurrar para os lados o analógico direito do controle gira Leon; para cima e para baixo move a câmera como antes. A mira não muda. “Velocidade de giro”, ao lado, deixa o giro de Leon mais rápido ou mais lento (1× como antes).</string>
     <string name="ingame_body_turn_speed">Velocidade de giro</string>
     <string name="ingame_gentle_qte">QTEs mais suaves (Professional)</string>
     <string name="ingame_gentle_qte_help">QTEs mais suaves: no Professional, os eventos de botão dão tanto tempo e pedem tantos toques quanto no Normal; o dano e os inimigos continuam os do Professional. Um dedo na imagem aperta na hora os botões de um aviso, em qualquer dificuldade.</string>
@@ -402,6 +410,33 @@
     <string name="ingame_cheat_rocket">Lança-foguetes</string>
     <string name="ingame_cheat_mine">Lança-minas</string>
     <string name="ingame_cheat_matilda">Matilda</string>
+    <string name="ingame_side_into_case">Para a maleta</string>
+    <string name="ingame_cheat_pick_weapon">Arma</string>
+    <string name="ingame_cheat_pick_special">Arma especial</string>
+    <string name="ingame_cheat_pick_upgrade">Melhoria</string>
+    <string name="ingame_cheat_pick_grenade">Granada</string>
+    <string name="ingame_item_tmp">TMP</string>
+    <string name="ingame_item_punisher">Punisher</string>
+    <string name="ingame_item_handgun">Pistola</string>
+    <string name="ingame_item_red9">Red9</string>
+    <string name="ingame_item_blacktail">Blacktail</string>
+    <string name="ingame_item_shotgun">Espingarda</string>
+    <string name="ingame_item_rifle">Rifle</string>
+    <string name="ingame_item_riot_gun">Riot Gun</string>
+    <string name="ingame_item_striker">Striker</string>
+    <string name="ingame_item_rifle_semi">Rifle (semiautomático)</string>
+    <string name="ingame_item_broken_butterfly">Broken Butterfly</string>
+    <string name="ingame_item_infinite_launcher">Lança-foguetes infinito</string>
+    <string name="ingame_item_silencer">Silenciador</string>
+    <string name="ingame_item_stock_red9">Coronha (Red9)</string>
+    <string name="ingame_item_stock_tmp">Coronha (TMP)</string>
+    <string name="ingame_item_scope_rifle">Mira (rifle)</string>
+    <string name="ingame_item_scope_semi">Mira (rifle semiautomático)</string>
+    <string name="ingame_item_scope_infrared">Mira infravermelha</string>
+    <string name="ingame_item_scope_mine">Mira (lança-minas)</string>
+    <string name="ingame_item_flash_grenade">Granada de luz</string>
+    <string name="ingame_item_incendiary">Granada incendiária</string>
+    <string name="ingame_item_hand_grenade">Granada de mão</string>
     <string name="ingame_cheat_case">Maleta XL</string>
     <string name="ingame_cheat_money">+1.000.000 PTAS</string>
     <string name="ingame_cheat_stack">Empilhar itens</string>
@@ -479,6 +514,7 @@
     <string name="ingame_map_fixed_key">Esta tecla é fixa (direcional, confirmar, voltar).</string>
     <string name="ingame_map_use_keyboard">Pressione uma tecla do teclado.</string>
     <string name="ingame_map_use_controller">Pressione uma tecla do controle.</string>
+    <string name="ingame_map_no_code">O Android não dá a este botão nenhum código de tecla: não pode ser atribuído.</string>
     <string name="ingame_map_fixed_keyboard">Fixo: as setas são o direcional, Enter confirma, Backspace volta.</string>
     <string name="ingame_map_fixed_controller">Fixo: o analógico esquerdo anda, o direito olha, o direcional continua sendo o direcional.</string>
     <string name="ingame_map_default">Padrão: %1$s</string>
@@ -508,6 +544,8 @@
     <string name="ingame_more_enemies_help">Mais inimigos: cerca de 40 por cento a mais dos Ganados comuns de uma sala, em lugares aleatórios, em qualquer dificuldade; a partir da próxima sala. Chefes, inimigos especiais e ondas ficam como estão; só na história. A dificuldade Berserker sempre os tem.</string>
     <string name="ingame_cheat_bloody">Modo sangrento</string>
     <string name="ingame_cheat_bloody_help">Modo sangrento: as poças de sangue dos tiros e dos inimigos caídos ficam no chão até você sair da sala, em vez de sumirem após alguns segundos. Até 160 poças ao mesmo tempo (menos com os efeitos reduzidos do modo Potato); as mais antigas somem primeiro, para que os outros efeitos nunca fiquem sem espaço.</string>
+    <string name="ingame_cheat_neck_break">Quebrar pescoço (HUNK)</string>
+    <string name="ingame_cheat_neck_break_help">Quebrar pescoço (HUNK): Leon finaliza um Ganado atordoado quebrando o pescoço dele como o HUNK em The Mercenaries; sempre mata. Se o parasita estiver para fora, ele chuta; um Ganado ajoelhado ou pego por trás leva o chute ou o suplex de sempre.</string>
     <string name="ingame_dof_light">Leve</string>
     <string name="ingame_dof_strong">Forte</string>
     <string name="ingame_player_view">Visão do jogador</string>
@@ -665,7 +703,10 @@
     <string name="ingame_lang_read_failed">Não foi possível ler o pacote: %1$s</string>
     <string name="ingame_quick_weapon">Troca rápida de arma</string>
     <string name="ingame_quick_weapon_grenades">Granadas no ciclo</string>
-    <string name="ingame_quick_weapon_help">Troca rápida de arma: troque de arma sem abrir a maleta, na ordem da maleta (de cima à esquerda até embaixo à direita); a faca mantém seu próprio botão. Controle: direcional esquerda e direita (não ao mirar; o analógico continua andando e girando) ou as teclas atribuídas a \"Próxima arma\" e \"Arma anterior\". Teclado: 1 a 9 escolhem uma arma, a roda do mouse passa por elas (fora da mira). Toque: tocar no medidor de vida redondo escolhe a próxima arma; deslizar sobre ele para a esquerda a próxima, para a direita a anterior. Granadas no ciclo: as granadas também.</string>
+    <string name="ingame_quick_dpad">Só direcional</string>
+    <string name="ingame_quick_swipe">Só deslizar</string>
+    <string name="ingame_quick_both">Direcional e deslizar</string>
+    <string name="ingame_quick_weapon_help">Troca rápida de arma: troque de arma sem abrir a maleta, na ordem da maleta (de cima à esquerda até embaixo à direita); a faca mantém seu próprio botão. Controle: direcional esquerda e direita (não ao mirar; o analógico continua andando e girando) ou as teclas atribuídas a \"Próxima arma\" e \"Arma anterior\". Teclado: 1 a 9 escolhem uma arma, a roda do mouse passa por elas (fora da mira). Toque: tocar no medidor de vida redondo escolhe a próxima arma; deslizar sobre ele para a esquerda a próxima, para a direita a anterior. Só direcional, Só deslizar, Direcional e deslizar: qual dos dois troca de arma (deslizar: tocar e deslizar no medidor de vida); as teclas atribuídas, o teclado e a roda do mouse trocam sempre que não estiver em Desligado. Granadas no ciclo: as granadas também.</string>
     <string name="ingame_act_next_weapon">Próxima arma</string>
     <string name="ingame_act_prev_weapon">Arma anterior</string>
 </resources>

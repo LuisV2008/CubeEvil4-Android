@@ -22,6 +22,11 @@
     <string name="ingame_laser_blue">蓝色</string>
     <string name="ingame_laser_green">绿色</string>
     <string name="ingame_laser_yellow">黄色</string>
+    <string name="ingame_aim_sight">瞄准辅助</string>
+    <string name="ingame_aim_sight_beam">激光束</string>
+    <string name="ingame_aim_sight_dot">激光点</string>
+    <string name="ingame_aim_sight_cross">十字准星</string>
+    <string name="ingame_aim_sight_help">瞄准辅助：游戏原有的激光束、仅显示目标上的激光点、在子弹落点显示小十字准星，或不显示。瞄准和锁定不变。</string>
     <string name="ingame_postprocessing">后期处理</string>
     <string name="ingame_effects">效果</string>
     <string name="ingame_optional_features">可选</string>
@@ -41,8 +46,6 @@
     <string name="ingame_side_assign">映射</string>
     <string name="ingame_side_profile">性能配置</string>
     <string name="ingame_side_options">选项</string>
-    <string name="ingame_side_basic_weapons">普通武器</string>
-    <string name="ingame_side_explosive_weapons">爆炸武器</string>
     <string name="ingame_side_unlocks">解锁</string>
     <string name="ingame_side_stacking">堆叠</string>
     <string name="ingame_side_random">随机</string>
@@ -72,6 +75,10 @@
     <string name="ingame_hud_hz">屏幕 Hz</string>
     <string name="ingame_hud_time">自游戏开始的 时:分:秒</string>
     <string name="ingame_hud_help">时:分:秒是游戏自身的游戏时间，与 GameCube 上一样保存在每个存档中。在此菜单中或在后台的时间不计入。</string>
+    <string name="ingame_hud_temperature">温度</string>
+    <string name="ingame_hud_battery">电池电量</string>
+    <string name="ingame_hud_battery_word">电池</string>
+    <string name="ingame_hud_temperature_help">温度：在 Android 允许应用读取时显示处理器（CPU）的温度，否则显示电池的温度（“电池”）。当 Android 提示设备发热时变为黄色和红色。</string>
     <string name="ingame_skip_intro">跳过开场</string>
     <string name="ingame_skip_intro_help">跳过开场：启动时游戏直接进入标题菜单，不显示标志和健康警告（下次启动起生效）。</string>
     <string name="ingame_photo_mode">拍照模式</string>
@@ -131,6 +138,7 @@
     <string name="ingame_rt_shadows_why_memory">内存少于 4 GB</string>
     <string name="ingame_resolution_line">分辨率：%1$d × %2$d 像素（等级 %3$s）· 屏幕 %4$d × %5$d · 关闭菜单后生效。等级越高，对性能要求越高。</string>
     <string name="ingame_resolution_line_auto">分辨率：%1$d × %2$d 像素（等级 %3$s，动态）· 屏幕 %4$d × %5$d · 关闭菜单后生效。动态模式会在 GPU 跟不上时降低一级。</string>
+    <string name="ingame_resolution_above60">开启 60 帧时，此级别高于 %1$s×，即性能测试在本设备上为 60 帧测得的级别：60 帧可能会一再降到 30 帧。动态可更长时间保持 60 帧（最高 %1$s×，GPU 跟不上时降低一级）。</string>
 
     <string name="ingame_controls">操作</string>
     <string name="ingame_touch_controls">触屏操作</string>
@@ -156,7 +164,7 @@
     <string name="ingame_auto_aim_help">自动瞄准：举起武器时，准星会跳到你前方最近的敌人身上并短暂跟随（游戏自带的瞄准辅助）。</string>
     <string name="ingame_always_run_help">始终奔跑：只要移动，里昂就会奔跑；按住奔跑键（例如 B）即可改为行走。</string>
     <string name="ingame_body_turn">用鼠标 / 视角区域转动里昂</string>
-    <string name="ingame_body_turn_help">用鼠标 / 视角区域转动里昂：横向移动鼠标或在触控视角区域横向滑动会直接转动里昂；上下仍像以前一样移动镜头。瞄准不变。旁边的“转动速度”可让里昂转得更快或更慢（1× 与以前相同）。</string>
+    <string name="ingame_body_turn_help">用鼠标 / 视角区域转动里昂：横向移动鼠标、在触控视角区域横向滑动或横向推动手柄右摇杆都会直接转动里昂；上下仍像以前一样移动镜头。瞄准不变。旁边的“转动速度”可让里昂转得更快或更慢（1× 与以前相同）。</string>
     <string name="ingame_body_turn_speed">转动速度</string>
     <string name="ingame_gentle_qte">更宽松的 QTE（Professional）</string>
     <string name="ingame_gentle_qte_help">更宽松的 QTE：在 Professional 难度下，快速反应事件给出与 Normal 相同的时间和所需按键次数；伤害和敌人仍保持 Professional。在任何难度下，手指触碰画面会立即按下提示的按键。</string>
@@ -396,6 +404,33 @@
     <string name="ingame_cheat_rocket">火箭筒</string>
     <string name="ingame_cheat_mine">地雷发射器</string>
     <string name="ingame_cheat_matilda">Matilda</string>
+    <string name="ingame_side_into_case">放入手提箱</string>
+    <string name="ingame_cheat_pick_weapon">武器</string>
+    <string name="ingame_cheat_pick_special">特殊武器</string>
+    <string name="ingame_cheat_pick_upgrade">改装件</string>
+    <string name="ingame_cheat_pick_grenade">手雷</string>
+    <string name="ingame_item_tmp">TMP</string>
+    <string name="ingame_item_punisher">Punisher</string>
+    <string name="ingame_item_handgun">手枪</string>
+    <string name="ingame_item_red9">Red9</string>
+    <string name="ingame_item_blacktail">Blacktail</string>
+    <string name="ingame_item_shotgun">霰弹枪</string>
+    <string name="ingame_item_rifle">步枪</string>
+    <string name="ingame_item_riot_gun">Riot Gun</string>
+    <string name="ingame_item_striker">Striker</string>
+    <string name="ingame_item_rifle_semi">半自动步枪</string>
+    <string name="ingame_item_broken_butterfly">Broken Butterfly</string>
+    <string name="ingame_item_infinite_launcher">无限火箭筒</string>
+    <string name="ingame_item_silencer">消音器</string>
+    <string name="ingame_item_stock_red9">枪托（Red9）</string>
+    <string name="ingame_item_stock_tmp">枪托（TMP）</string>
+    <string name="ingame_item_scope_rifle">瞄准镜（步枪）</string>
+    <string name="ingame_item_scope_semi">瞄准镜（半自动步枪）</string>
+    <string name="ingame_item_scope_infrared">红外瞄准镜</string>
+    <string name="ingame_item_scope_mine">瞄准镜（地雷发射器）</string>
+    <string name="ingame_item_flash_grenade">闪光弹</string>
+    <string name="ingame_item_incendiary">燃烧弹</string>
+    <string name="ingame_item_hand_grenade">手榴弹</string>
     <string name="ingame_cheat_case">手提箱 XL</string>
     <string name="ingame_cheat_money">+1,000,000 PTAS</string>
     <string name="ingame_cheat_stack">物品堆叠</string>
@@ -473,6 +508,7 @@
     <string name="ingame_map_fixed_key">此按键固定（十字键、确认、返回）。</string>
     <string name="ingame_map_use_keyboard">请按键盘上的按键。</string>
     <string name="ingame_map_use_controller">请按手柄上的按键。</string>
+    <string name="ingame_map_no_code">Android 没有为这个按键提供键码：无法分配。</string>
     <string name="ingame_map_fixed_keyboard">固定：方向键为十字键，回车确认，退格返回。</string>
     <string name="ingame_map_fixed_controller">固定：左摇杆移动，右摇杆观察，十字键仍为十字键。</string>
     <string name="ingame_map_default">默认：%1$s</string>
@@ -502,6 +538,8 @@
     <string name="ingame_more_enemies_help">更多敌人：房间里的普通 Ganado 增加约四成，位置随机，任何难度均有效；从下一个房间开始。头目、特殊敌人和敌人波次保持不变；仅限主线剧情。难度 Berserker 始终包含此效果。</string>
     <string name="ingame_cheat_bloody">血腥模式</string>
     <string name="ingame_cheat_bloody_help">血腥模式：命中和倒下敌人留下的血泊会一直留在地上，直到你离开房间，而不是几秒后消失。最多同时保留 160 个血泊（开启 土豆模式的减少特效时更少）；最旧的先消失，其他特效永远不会不够用。</string>
+    <string name="ingame_cheat_neck_break">扭断脖子 (HUNK)</string>
+    <string name="ingame_cheat_neck_break_help">扭断脖子 (HUNK)：里昂像 The Mercenaries 中的 HUNK 一样，扭断踉跄的村民（Ganado）的脖子来终结，必定致死。寄生体露出时改为踢击；对跪地的村民或从背后，仍是原来的踢击或背摔。</string>
     <string name="ingame_dof_light">轻度</string>
     <string name="ingame_dof_strong">强烈</string>
     <string name="ingame_player_view">玩家视角</string>
@@ -659,7 +697,10 @@
     <string name="ingame_lang_read_failed">无法读取语言包：%1$s</string>
     <string name="ingame_quick_weapon">快速切换武器</string>
     <string name="ingame_quick_weapon_grenades">手雷也参与切换</string>
-    <string name="ingame_quick_weapon_help">快速切换武器：无需打开手提箱即可切换武器，按手提箱中的顺序（从左上到右下）；小刀保留自己的按键。手柄：十字键左右（瞄准时除外；摇杆仍可行走和转身），或你为“下一把武器”和“上一把武器”设置的按键。键盘：1 到 9 直接选择武器，鼠标滚轮依次切换（瞄准镜外）。触屏：点击圆形生命值表选择下一把武器，在其上向左滑动为下一把，向右为上一把。手雷也参与切换：手雷也包括在内。</string>
+    <string name="ingame_quick_dpad">仅十字键</string>
+    <string name="ingame_quick_swipe">仅滑动</string>
+    <string name="ingame_quick_both">十字键和滑动</string>
+    <string name="ingame_quick_weapon_help">快速切换武器：无需打开手提箱即可切换武器，按手提箱中的顺序（从左上到右下）；小刀保留自己的按键。手柄：十字键左右（瞄准时除外；摇杆仍可行走和转身），或你为“下一把武器”和“上一把武器”设置的按键。键盘：1 到 9 直接选择武器，鼠标滚轮依次切换（瞄准镜外）。触屏：点击圆形生命值表选择下一把武器，在其上向左滑动为下一把，向右为上一把。仅十字键、仅滑动、十字键和滑动：选择由哪一种切换武器（滑动：在生命值表上点击和滑动）；设置的按键、键盘和鼠标滚轮只要不是“关”就始终可以切换。 手雷也参与切换：手雷也包括在内。</string>
     <string name="ingame_act_next_weapon">下一把武器</string>
     <string name="ingame_act_prev_weapon">上一把武器</string>
 </resources>

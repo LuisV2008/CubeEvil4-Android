@@ -30,6 +30,11 @@
     <string name="ingame_laser_blue">Blue</string>
     <string name="ingame_laser_green">Green</string>
     <string name="ingame_laser_yellow">Yellow</string>
+    <string name="ingame_aim_sight">Aim sight</string>
+    <string name="ingame_aim_sight_beam">Laser beam</string>
+    <string name="ingame_aim_sight_dot">Laser dot</string>
+    <string name="ingame_aim_sight_cross">Crosshair</string>
+    <string name="ingame_aim_sight_help">Aim sight: the game\'s laser beam, only its dot on what you aim at, a small crosshair where the shot goes, or nothing. Aiming and the lock-on stay the same.</string>
     <string name="ingame_postprocessing">Post-processing</string>
     <string name="ingame_effects">Effects</string>
     <string name="ingame_optional_features">Optional</string>
@@ -49,8 +54,6 @@
     <string name="ingame_side_assign">Assign</string>
     <string name="ingame_side_profile">Profile</string>
     <string name="ingame_side_options">Options</string>
-    <string name="ingame_side_basic_weapons">Basic weapons</string>
-    <string name="ingame_side_explosive_weapons">Explosives</string>
     <string name="ingame_side_unlocks">Unlocks</string>
     <string name="ingame_side_stacking">Stacking</string>
     <string name="ingame_side_random">Randomizer</string>
@@ -80,6 +83,10 @@
     <string name="ingame_hud_hz">Display Hz</string>
     <string name="ingame_hud_time">H:M:S since game start</string>
     <string name="ingame_hud_help">H:M:S is the game\'s own play time, kept in every save as on the GameCube. Time in this menu or in the background does not count.</string>
+    <string name="ingame_hud_temperature">Temperature</string>
+    <string name="ingame_hud_battery">Battery level</string>
+    <string name="ingame_hud_battery_word">Battery</string>
+    <string name="ingame_hud_temperature_help">Temperature: the processor\'s (CPU) where Android lets apps read it, else the battery\'s (\"Battery\"). Yellow and red when Android says the device is getting hot.</string>
     <string name="ingame_skip_intro">Skip intro</string>
     <string name="ingame_skip_intro_help">Skip intro: at the start the game goes straight to its title menu, without the logos and the health warning (from the next start).</string>
     <string name="ingame_photo_mode">Photo mode</string>
@@ -140,6 +147,7 @@
     <string name="ingame_rt_shadows_why_memory">less than 4 GB of memory</string>
     <string name="ingame_resolution_line">Resolution: %1$d × %2$d pixels (level %3$s) · screen %4$d × %5$d · applies when the menu closes. Higher levels need more power.</string>
     <string name="ingame_resolution_line_auto">Resolution: %1$d × %2$d pixels (level %3$s, Dynamic) · screen %4$d × %5$d · applies when the menu closes. Dynamic goes a level lower while the GPU cannot keep up.</string>
+    <string name="ingame_resolution_above60">With 60 FPS this level is above %1$s×, the level the benchmark measured for 60 FPS on this device: 60 FPS may drop to 30 again and again. Dynamic keeps 60 FPS longer (up to %1$s×, a level lower while the GPU cannot keep up).</string>
 
     <!-- Controls -->
     <string name="ingame_controls">Controls</string>
@@ -166,7 +174,7 @@
     <string name="ingame_auto_aim_help">Auto aim: when you raise your weapon, the aim jumps to the nearest enemy in front of you and follows it for a moment (the game\'s own lock-on).</string>
     <string name="ingame_always_run_help">Always run: Leon runs whenever you move; hold the run button (e.g. B) to walk instead.</string>
     <string name="ingame_body_turn">Turn Leon with mouse / look area</string>
-    <string name="ingame_body_turn_help">Turn Leon with mouse / look area: moving the mouse or swiping the touch look area sideways turns Leon himself; up and down moves the camera as before. Aiming is unchanged. \"Turn speed\" beside it makes Leon\'s turn faster or slower (1× as before).</string>
+    <string name="ingame_body_turn_help">Turn Leon with mouse / look area: moving the mouse, swiping the touch look area or pushing the controller\'s right stick sideways turns Leon himself; up and down moves the camera as before. Aiming is unchanged. \"Turn speed\" beside it makes Leon\'s turn faster or slower (1× as before).</string>
     <string name="ingame_body_turn_speed">Turn speed</string>
     <string name="ingame_gentle_qte">Gentler QTEs (Professional)</string>
     <string name="ingame_gentle_qte_help">Gentler QTEs: in Professional the quick-time events give as much time and need as many presses as in Normal; damage and enemies stay Professional\'s. A finger on the picture presses a prompt\'s buttons at once, in every difficulty.</string>
@@ -416,6 +424,33 @@
     <string name="ingame_cheat_rocket">Rocket Launcher</string>
     <string name="ingame_cheat_mine">Mine Thrower</string>
     <string name="ingame_cheat_matilda">Matilda</string>
+    <string name="ingame_side_into_case">Into the case</string>
+    <string name="ingame_cheat_pick_weapon">Weapon</string>
+    <string name="ingame_cheat_pick_special">Special weapon</string>
+    <string name="ingame_cheat_pick_upgrade">Upgrade</string>
+    <string name="ingame_cheat_pick_grenade">Grenade</string>
+    <string name="ingame_item_tmp">TMP</string>
+    <string name="ingame_item_punisher">Punisher</string>
+    <string name="ingame_item_handgun">Handgun</string>
+    <string name="ingame_item_red9">Red9</string>
+    <string name="ingame_item_blacktail">Blacktail</string>
+    <string name="ingame_item_shotgun">Shotgun</string>
+    <string name="ingame_item_rifle">Rifle</string>
+    <string name="ingame_item_riot_gun">Riot Gun</string>
+    <string name="ingame_item_striker">Striker</string>
+    <string name="ingame_item_rifle_semi">Rifle (semi-auto)</string>
+    <string name="ingame_item_broken_butterfly">Broken Butterfly</string>
+    <string name="ingame_item_infinite_launcher">Infinite Launcher</string>
+    <string name="ingame_item_silencer">Silencer</string>
+    <string name="ingame_item_stock_red9">Stock (Red9)</string>
+    <string name="ingame_item_stock_tmp">Stock (TMP)</string>
+    <string name="ingame_item_scope_rifle">Scope (Rifle)</string>
+    <string name="ingame_item_scope_semi">Scope (semi-auto rifle)</string>
+    <string name="ingame_item_scope_infrared">Infrared Scope</string>
+    <string name="ingame_item_scope_mine">Scope (Mine Thrower)</string>
+    <string name="ingame_item_flash_grenade">Flash Grenade</string>
+    <string name="ingame_item_incendiary">Incendiary Grenade</string>
+    <string name="ingame_item_hand_grenade">Hand Grenade</string>
     <string name="ingame_cheat_case">Attaché case XL</string>
     <string name="ingame_cheat_money">+1,000,000 PTAS</string>
     <string name="ingame_cheat_stack">Stack items</string>
@@ -493,6 +528,7 @@
     <string name="ingame_map_fixed_key">This key is fixed (D-pad, confirm, back).</string>
     <string name="ingame_map_use_keyboard">Press a key of the keyboard.</string>
     <string name="ingame_map_use_controller">Press a key of the controller.</string>
+    <string name="ingame_map_no_code">Android gives this button no key code: it cannot be assigned.</string>
     <string name="ingame_map_fixed_keyboard">Fixed: the arrows are the D-pad, Enter confirms, Backspace goes back.</string>
     <string name="ingame_map_fixed_controller">Fixed: the left stick moves, the right stick looks, the D-pad stays the D-pad.</string>
     <string name="ingame_map_default">Default: %1$s</string>
@@ -522,6 +558,8 @@
     <string name="ingame_more_enemies_help">More enemies: about 40 percent more of a room\'s ordinary Ganados, at random places, on every difficulty; from the next room. Bosses, special enemies and waves stay as they are; only in the story. The difficulty Berserker always has them.</string>
     <string name="ingame_cheat_bloody">Bloody mode</string>
     <string name="ingame_cheat_bloody_help">Bloody mode: the blood pools of hits and fallen enemies stay on the floor until you leave the room, instead of fading after a few seconds. Up to 160 pools at once (fewer with Potato mode\'s reduced effects); the oldest go first, so other effects never run short.</string>
+    <string name="ingame_cheat_neck_break">Neck break (HUNK)</string>
+    <string name="ingame_cheat_neck_break_help">Neck break (HUNK): Leon finishes a staggered Ganado with HUNK\'s neck break from The Mercenaries; it always kills. With the parasite out he kicks; a kneeling Ganado or one from behind gets his own kick or suplex as before.</string>
     <string name="ingame_dof_light">Light</string>
     <string name="ingame_dof_strong">Strong</string>
     <string name="ingame_player_view">Player View</string>
@@ -681,7 +719,10 @@
     <string name="ingame_custom_music_help">Custom music: plays your own MP3 or WAV songs instead of the game music. Choose them on the start screen with the Custom Music button. After turning this on or off, or changing songs, close the app completely and open it again. Turn it off to hear the original music; your songs are kept. Your game discs are not changed.</string>
     <string name="ingame_quick_weapon">Quick weapon switch</string>
     <string name="ingame_quick_weapon_grenades">Grenades in the cycle</string>
-    <string name="ingame_quick_weapon_help">Quick weapon switch: change the weapon without opening the case, in the case\'s order (top left to bottom right); the knife keeps its own button. Controller: D-pad left and right (not while aiming; the stick still walks and turns) or the keys you map to \"Next Weapon\" and \"Previous Weapon\". Keyboard: 1 to 9 pick a weapon, the mouse wheel goes through them (outside the scope). Touch: a tap on the round life gauge picks the next weapon, a swipe on it to the left the next, to the right the previous. Grenades in the cycle: the grenades too.</string>
+    <string name="ingame_quick_dpad">D-pad only</string>
+    <string name="ingame_quick_swipe">Swipe only</string>
+    <string name="ingame_quick_both">D-pad and swipe</string>
+    <string name="ingame_quick_weapon_help">Quick weapon switch: change the weapon without opening the case, in the case\'s order (top left to bottom right); the knife keeps its own button. Controller: D-pad left and right (not while aiming; the stick still walks and turns) or the keys you map to \"Next Weapon\" and \"Previous Weapon\". Keyboard: 1 to 9 pick a weapon, the mouse wheel goes through them (outside the scope). Touch: a tap on the round life gauge picks the next weapon, a swipe on it to the left the next, to the right the previous. D-pad only, Swipe only, D-pad and swipe: which of the two switches (Swipe: the tap and the swipe on the life gauge); the mapped keys, the keyboard and the mouse wheel switch whenever it is not Off. Grenades in the cycle: the grenades too.</string>
     <string name="ingame_act_next_weapon">Next Weapon</string>
     <string name="ingame_act_prev_weapon">Previous Weapon</string>
     <string name="ingame_first_person">First person</string>

@@ -25,6 +25,11 @@
     <string name="ingame_laser_blue">أزرق</string>
     <string name="ingame_laser_green">أخضر</string>
     <string name="ingame_laser_yellow">أصفر</string>
+    <string name="ingame_aim_sight">مساعد التصويب</string>
+    <string name="ingame_aim_sight_beam">شعاع الليزر</string>
+    <string name="ingame_aim_sight_dot">نقطة الليزر</string>
+    <string name="ingame_aim_sight_cross">علامة تصويب</string>
+    <string name="ingame_aim_sight_help">مساعد التصويب: شعاع الليزر الأصلي في اللعبة، أو نقطته على الهدف فقط، أو علامة تصويب صغيرة حيث تذهب الطلقة، أو لا شيء. التصويب والتثبيت على الهدف لا يتغيران.</string>
     <string name="ingame_postprocessing">المعالجة اللاحقة</string>
     <string name="ingame_effects">التأثيرات</string>
     <string name="ingame_optional_features">اختياري</string>
@@ -44,8 +49,6 @@
     <string name="ingame_side_assign">تعيين</string>
     <string name="ingame_side_profile">الملف</string>
     <string name="ingame_side_options">الخيارات</string>
-    <string name="ingame_side_basic_weapons">أسلحة عادية</string>
-    <string name="ingame_side_explosive_weapons">أسلحة متفجرة</string>
     <string name="ingame_side_unlocks">فتح المحتوى</string>
     <string name="ingame_side_stacking">التكديس</string>
     <string name="ingame_side_random">العشوائية</string>
@@ -75,6 +78,10 @@
     <string name="ingame_hud_hz">هرتز الشاشة</string>
     <string name="ingame_hud_time">س:د:ث منذ بدء اللعبة</string>
     <string name="ingame_hud_help">س:د:ث هو وقت اللعب الخاص باللعبة، ويحتفظ به كل حفظ كما على GameCube. الوقت في هذه القائمة أو في الخلفية لا يُحتسب.</string>
+    <string name="ingame_hud_temperature">درجة الحرارة</string>
+    <string name="ingame_hud_battery">مستوى البطارية</string>
+    <string name="ingame_hud_battery_word">البطارية</string>
+    <string name="ingame_hud_temperature_help">درجة الحرارة: حرارة المعالج (CPU) حيث يسمح Android للتطبيقات بقراءتها، وإلا فحرارة البطارية («البطارية»). تصبح صفراء ثم حمراء عندما يُبلغ Android أن الجهاز يسخن.</string>
     <string name="ingame_skip_intro">&#x200F;تخطي المقدمة</string>
     <string name="ingame_skip_intro_help">&#x200F;تخطي المقدمة: عند البدء تنتقل اللعبة مباشرةً إلى قائمة العنوان، دون الشعارات وتحذير الصحة (من التشغيل التالي).</string>
     <string name="ingame_photo_mode">&#x200F;وضع التصوير</string>
@@ -134,6 +141,7 @@
     <string name="ingame_rt_shadows_why_memory">ذاكرة أقل من 4 غيغابايت</string>
     <string name="ingame_resolution_line">الدقة: %1$d&#x200E; × &#x200E;%2$d بكسل (المستوى %3$s) · الشاشة %4$d&#x200E; × &#x200E;%5$d · تُطبَّق عند إغلاق القائمة. المستويات الأعلى تتطلب أداءً أعلى.</string>
     <string name="ingame_resolution_line_auto">الدقة: %1$d&#x200E; × &#x200E;%2$d بكسل (المستوى %3$s، ديناميكي) · الشاشة %4$d&#x200E; × &#x200E;%5$d · تُطبَّق عند إغلاق القائمة. يخفض الوضع الديناميكي المستوى درجة ما دام معالج الرسوميات لا يواكب.</string>
+    <string name="ingame_resolution_above60">مع 60 إطارًا في الثانية يتجاوز هذا المستوى %1$s×، وهو المستوى الذي قاسه اختبار الأداء لـ 60 إطارًا في الثانية على هذا الجهاز: قد ينخفض 60 إطارًا إلى 30 مرارًا وتكرارًا. اختيار «ديناميكي» يحافظ على 60 إطارًا في الثانية لفترة أطول (حتى %1$s×، ومستوى أدنى ما دامت وحدة معالجة الرسومات لا تواكب).</string>
 
     <string name="ingame_controls">التحكم</string>
     <string name="ingame_touch_controls">التحكم باللمس</string>
@@ -159,7 +167,7 @@
     <string name="ingame_auto_aim_help">‏التصويب التلقائي: عند رفع السلاح يقفز التصويب إلى أقرب عدو أمامك ويتبعه لحظة (مساعدة التصويب المدمجة في اللعبة).</string>
     <string name="ingame_always_run_help">‏الركض دائمًا: يركض ليون كلما تحركت؛ اضغط باستمرار على زر الركض (مثل B) للمشي بدلًا من ذلك.</string>
     <string name="ingame_body_turn">تدوير ليون بالفأرة / منطقة النظر</string>
-    <string name="ingame_body_turn_help">‏تدوير ليون بالفأرة / منطقة النظر: تحريك الفأرة أو السحب جانبيًا في منطقة النظر اللمسية يدير ليون نفسه؛ أعلى وأسفل يحرّك الكاميرا كما من قبل. التصويب لا يتغير. «سرعة الدوران» بجانبه تجعل دوران ليون أسرع أو أبطأ (القيمة 1 كما من قبل).</string>
+    <string name="ingame_body_turn_help">‏تدوير ليون بالفأرة / منطقة النظر: تحريك الفأرة أو السحب جانبيًا في منطقة النظر اللمسية أو دفع العصا اليمنى لوحدة التحكم جانبيًا يدير ليون نفسه؛ أعلى وأسفل يحرّك الكاميرا كما من قبل. التصويب لا يتغير. «سرعة الدوران» بجانبه تجعل دوران ليون أسرع أو أبطأ (القيمة 1 كما من قبل).</string>
     <string name="ingame_body_turn_speed">سرعة الدوران</string>
     <string name="ingame_gentle_qte">أحداث QTE أسهل (Professional)</string>
     <string name="ingame_gentle_qte_help">أحداث QTE أسهل: في Professional تمنح أحداث الأزرار السريعة الوقت نفسه وتطلب عدد الضغطات نفسه كما في Normal؛ ويبقى الضرر والأعداء كما في Professional. الإصبع على الصورة يضغط أزرار التنبيه فورًا، في كل مستويات الصعوبة.</string>
@@ -415,6 +423,33 @@
     <string name="ingame_cheat_rocket">قاذفة صواريخ</string>
     <string name="ingame_cheat_mine">قاذفة ألغام</string>
     <string name="ingame_cheat_matilda">‏Matilda</string>
+    <string name="ingame_side_into_case">إلى الحقيبة</string>
+    <string name="ingame_cheat_pick_weapon">سلاح</string>
+    <string name="ingame_cheat_pick_special">سلاح خاص</string>
+    <string name="ingame_cheat_pick_upgrade">ترقية</string>
+    <string name="ingame_cheat_pick_grenade">قنبلة</string>
+    <string name="ingame_item_tmp">‏TMP</string>
+    <string name="ingame_item_punisher">‏Punisher</string>
+    <string name="ingame_item_handgun">مسدس</string>
+    <string name="ingame_item_red9">‏Red9</string>
+    <string name="ingame_item_blacktail">‏Blacktail</string>
+    <string name="ingame_item_shotgun">بندقية صيد</string>
+    <string name="ingame_item_rifle">بندقية</string>
+    <string name="ingame_item_riot_gun">‏Riot Gun</string>
+    <string name="ingame_item_striker">‏Striker</string>
+    <string name="ingame_item_rifle_semi">بندقية (نصف آلية)</string>
+    <string name="ingame_item_broken_butterfly">‏Broken Butterfly</string>
+    <string name="ingame_item_infinite_launcher">قاذف صواريخ لا نهائي</string>
+    <string name="ingame_item_silencer">كاتم صوت</string>
+    <string name="ingame_item_stock_red9">أخمص (Red9)</string>
+    <string name="ingame_item_stock_tmp">أخمص (TMP)</string>
+    <string name="ingame_item_scope_rifle">منظار (بندقية)</string>
+    <string name="ingame_item_scope_semi">منظار (بندقية نصف آلية)</string>
+    <string name="ingame_item_scope_infrared">منظار بالأشعة تحت الحمراء</string>
+    <string name="ingame_item_scope_mine">منظار (قاذف الألغام)</string>
+    <string name="ingame_item_flash_grenade">قنبلة ضوئية</string>
+    <string name="ingame_item_incendiary">قنبلة حارقة</string>
+    <string name="ingame_item_hand_grenade">قنبلة يدوية</string>
     <string name="ingame_cheat_case">الحقيبة XL</string>
     <string name="ingame_cheat_money">‏+1,000,000 PTAS</string>
     <string name="ingame_cheat_stack">تكديس العناصر</string>
@@ -492,6 +527,7 @@
     <string name="ingame_map_fixed_key">هذا الزر ثابت (لوحة الاتجاهات، التأكيد، الرجوع).</string>
     <string name="ingame_map_use_keyboard">اضغط مفتاحًا في لوحة المفاتيح.</string>
     <string name="ingame_map_use_controller">اضغط زرًا في وحدة التحكم.</string>
+    <string name="ingame_map_no_code">لا يعطي أندرويد هذا الزر رمز مفتاح: لا يمكن تعيينه.</string>
     <string name="ingame_map_fixed_keyboard">ثابت: الأسهم هي لوحة الاتجاهات، وEnter للتأكيد، وBackspace للرجوع.</string>
     <string name="ingame_map_fixed_controller">ثابت: العصا اليسرى للحركة، واليمنى للنظر، ولوحة الاتجاهات تبقى كما هي.</string>
     <string name="ingame_map_default">&#x200F;الافتراضي: %1$s</string>
@@ -521,6 +557,8 @@
     <string name="ingame_more_enemies_help">&#x200F;أعداء أكثر: نحو 40 بالمئة أكثر من أعداء Ganado العاديين في الغرفة، في أماكن عشوائية، في كل مستويات الصعوبة؛ بدءًا من الغرفة التالية. يبقى الزعماء والأعداء الخاصون والموجات كما هي؛ في القصة فقط. مستوى الصعوبة Berserker يتضمنهم دائمًا.</string>
     <string name="ingame_cheat_bloody">الوضع الدموي</string>
     <string name="ingame_cheat_bloody_help">الوضع الدموي: تبقى برك الدم من الإصابات والأعداء الساقطين على الأرض حتى تغادر الغرفة، بدل أن تتلاشى بعد ثوانٍ قليلة. حتى 160 بركة في وقت واحد (أقل مع التأثيرات المخفّضة لوضع Potato)؛ تختفي الأقدم أولًا، كي لا تنقص التأثيرات الأخرى أبدًا.</string>
+    <string name="ingame_cheat_neck_break">كسر الرقبة (HUNK)</string>
+    <string name="ingame_cheat_neck_break_help">كسر الرقبة (HUNK): يُجهز ليون على الغانادو المترنّح بكسر رقبته كما يفعل HUNK في The Mercenaries، وهو قاتل دائمًا. إذا كان الطفيلي خارجًا يركل؛ ومع غانادو جاثٍ على ركبتيه أو من الخلف تبقى ركلته أو السوبلكس كما كانا.</string>
     <string name="ingame_dof_light">خفيف</string>
     <string name="ingame_dof_strong">قوي</string>
     <string name="ingame_player_view">رؤية اللاعب</string>
@@ -678,7 +716,10 @@
     <string name="ingame_lang_read_failed">تعذرت قراءة الحزمة: %1$s</string>
     <string name="ingame_quick_weapon">تبديل السلاح السريع</string>
     <string name="ingame_quick_weapon_grenades">القنابل ضمن التبديل</string>
-    <string name="ingame_quick_weapon_help">تبديل السلاح السريع: غيّر السلاح دون فتح الحقيبة، بترتيب الحقيبة (من أعلى اليسار إلى أسفل اليمين)؛ تبقى السكين على زرها الخاص. وحدة التحكم: أسهم الاتجاه يسارًا ويمينًا (ليس أثناء التصويب؛ تبقى العصا للمشي والدوران) أو المفاتيح التي تعيّنها لـ \"السلاح التالي\" و\"السلاح السابق\". لوحة المفاتيح: من 1 إلى 9 تختار سلاحًا، وعجلة الفأرة تمر بينها (خارج المنظار). اللمس: نقرة على مؤشر الحياة الدائري تختار السلاح التالي، والسحب عليه لليسار التالي ولليمين السابق. القنابل ضمن التبديل: القنابل أيضًا.</string>
+    <string name="ingame_quick_dpad">أسهم الاتجاه فقط</string>
+    <string name="ingame_quick_swipe">السحب فقط</string>
+    <string name="ingame_quick_both">أسهم الاتجاه والسحب</string>
+    <string name="ingame_quick_weapon_help">تبديل السلاح السريع: غيّر السلاح دون فتح الحقيبة، بترتيب الحقيبة (من أعلى اليسار إلى أسفل اليمين)؛ تبقى السكين على زرها الخاص. وحدة التحكم: أسهم الاتجاه يسارًا ويمينًا (ليس أثناء التصويب؛ تبقى العصا للمشي والدوران) أو المفاتيح التي تعيّنها لـ \"السلاح التالي\" و\"السلاح السابق\". لوحة المفاتيح: من 1 إلى 9 تختار سلاحًا، وعجلة الفأرة تمر بينها (خارج المنظار). اللمس: نقرة على مؤشر الحياة الدائري تختار السلاح التالي، والسحب عليه لليسار التالي ولليمين السابق. أسهم الاتجاه فقط، السحب فقط، أسهم الاتجاه والسحب: أيهما يبدّل السلاح (السحب: النقرة والسحب على مؤشر الحياة)؛ المفاتيح المعيّنة ولوحة المفاتيح وعجلة الفأرة تبدّل دائمًا ما لم يكن على إيقاف. القنابل ضمن التبديل: القنابل أيضًا.</string>
     <string name="ingame_act_next_weapon">السلاح التالي</string>
     <string name="ingame_act_prev_weapon">السلاح السابق</string>
 </resources>

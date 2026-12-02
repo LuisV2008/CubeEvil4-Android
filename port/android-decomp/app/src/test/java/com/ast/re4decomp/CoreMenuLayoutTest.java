@@ -229,6 +229,60 @@ public class CoreMenuLayoutTest {
     }
   }
 
+  /** (1.2.2, the project owner: "Ja, Hinweis") a fixed level with 60 FPS above the benchmark's 60 FPS level: a hint under
+   *  the resolution line naming that level and Dynamic; none for Dynamic, at or below the level, 60 FPS off, no
+   *  benchmark. */
+  @Test public void fixedLevelAboveTheBenchmarksSixtyGetsAHint() throws Exception {
+    CoreMenu.Host host = (CoreMenu.Host) Proxy.newProxyInstance(CoreMenu.Host.class.getClassLoader(),
+        new Class<?>[] {CoreMenu.Host.class}, (proxy, method, args) ->
+            method.getReturnType() == boolean.class ? Boolean.FALSE : method.getReturnType() == int.class ? 0
+            : method.getReturnType() == float.class ? (Object) 1f : method.getReturnType() == double.class ? (Object) 60.0 : null);
+    try (var controller = Robolectric.buildActivity(Activity.class).create()) {
+      Activity activity = controller.get();
+      android.content.SharedPreferences g = activity.getSharedPreferences(CoreActivity.GRAPHICS_PREFS, 0);
+      // the rule (core_mode.cpp logs the same): 60 FPS on, a fixed level, a benchmark level, the fixed one above it
+      g.edit().clear().putBoolean("smooth60", true).putInt(CoreMenu.DYN_CAP_60, 2).putInt("scaleHalves", 3).commit();
+      assertEquals(2, CoreMenu.fixedAbove60(g));
+      g.edit().putInt("scaleHalves", 2).commit();
+      assertEquals("at the level", 0, CoreMenu.fixedAbove60(g));
+      g.edit().putInt("scaleHalves", 0).commit();
+      assertEquals("Dynamic", 0, CoreMenu.fixedAbove60(g));
+      g.edit().putInt("scaleHalves", 4).putBoolean("smooth60", false).commit();
+      assertEquals("60 FPS off", 0, CoreMenu.fixedAbove60(g));
+      g.edit().putBoolean("smooth60", true).remove(CoreMenu.DYN_CAP_60).commit();
+      assertEquals("no benchmark", 0, CoreMenu.fixedAbove60(g));
+      g.edit().putInt(CoreMenu.DYN_CAP_60, 3).putInt(CoreMenu.DYN_CAP_30, 2).commit();
+      assertEquals("the 60 FPS level counts, not the 30 one", 3, CoreMenu.fixedAbove60(g));
+      // on the page: 1.5x over the benchmark's 1x shows it, the level in it; a step to 1x hides it, Dynamic too
+      g.edit().putInt(CoreMenu.DYN_CAP_60, 2).putInt("scaleHalves", 3).commit();
+      CoreMenu menu = new CoreMenu(activity, host, false, 1920, 1080);
+      Method show = CoreMenu.class.getDeclaredMethod("showPage", int.class, boolean.class); show.setAccessible(true);
+      show.invoke(menu, 1, false);
+      View root = (View) field(menu, "root");
+      measure(root, Math.round(960 * activity.getResources().getDisplayMetrics().density),
+          Math.round(300 * activity.getResources().getDisplayMetrics().density));
+      TextView hint = (TextView) field(menu, "above60Hint");
+      assertNotNull(hint);
+      assertEquals(View.VISIBLE, hint.getVisibility());
+      assertEquals(activity.getString(R.string.ingame_resolution_above60, "1"), hint.getText().toString());
+      assertTrue(hint.getText().toString().contains(activity.getString(R.string.ingame_dynamic)));
+      ArrowSelector res = selectorNamed(root, activity.getString(R.string.ingame_resolution));
+      res.step(-1);  // 1x
+      assertEquals(2, CoreMenu.scaleHalves(g));
+      assertEquals(View.GONE, hint.getVisibility());
+      res.step(-1);  // Dynamic
+      assertEquals(0, CoreMenu.scaleHalves(g));
+      assertEquals(View.GONE, hint.getVisibility());
+      res.step(1); res.step(1);  // 1x, 1.5x
+      assertEquals(View.VISIBLE, hint.getVisibility());
+      // 60 FPS off (the performance page), back on the display page: none
+      g.edit().putBoolean("smooth60", false).commit();
+      show.invoke(menu, 1, false);
+      hint = (TextView) field(menu, "above60Hint");
+      assertEquals(View.GONE, hint.getVisibility());
+    }
+  }
+
   private static int top(View v, View root) {
     int y = 0;
     for (View at = v; at != root && at != null; at = (View) at.getParent()) y += at.getTop();
@@ -587,6 +641,17 @@ public class CoreMenuLayoutTest {
       menu.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_DPAD_UP));
       assertEquals(activity.getString(R.string.ingame_map_fixed_key), ((TextView) field(menu, "mapStatus")).getText().toString());
       assertEquals(ActionMap.MAP, (int) (Integer) field(menu, "captureAction"));
+      // (1.2.2) the phone's volume key: Android's (not taken, the wait goes on); a key no controller sent: refused; a
+      // button without a key code: refused with its own words
+      assertFalse(menu.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN,
+          android.view.KeyEvent.KEYCODE_VOLUME_DOWN)));
+      assertEquals(ActionMap.MAP, (int) (Integer) field(menu, "captureAction"));
+      menu.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_SPACE));
+      assertEquals(activity.getString(R.string.ingame_map_use_controller),
+          ((TextView) field(menu, "mapStatus")).getText().toString());
+      menu.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_UNKNOWN));
+      assertEquals(activity.getString(R.string.ingame_map_no_code), ((TextView) field(menu, "mapStatus")).getText().toString());
+      assertEquals(ActionMap.MAP, (int) (Integer) field(menu, "captureAction"));
       // the same button again: no change
       keys[ActionMap.MAP].performClick();
       assertEquals(-1, (int) (Integer) field(menu, "captureAction"));
@@ -630,13 +695,43 @@ public class CoreMenuLayoutTest {
     return null;
   }
 
+  // (1.2.2, GitHub issue 401) "Neck break (HUNK)": beside "Bloody mode", off by default, the host told at each press
+  @Test public void neckBreakSwitchBesideBloodyMode() throws Exception {
+    final java.util.List<Boolean> told = new java.util.ArrayList<>();
+    CoreMenu.Host host = (CoreMenu.Host) Proxy.newProxyInstance(CoreMenu.Host.class.getClassLoader(),
+        new Class<?>[] {CoreMenu.Host.class}, (proxy, method, args) -> {
+          if (method.getName().equals("neckBreakChanged")) told.add((Boolean) args[0]);
+          return method.getReturnType() == boolean.class ? Boolean.FALSE : method.getReturnType() == int.class ? 0
+              : method.getReturnType() == float.class ? (Object) 1f : method.getReturnType() == double.class ? (Object) 60.0 : null;
+        });
+    try (var controller = Robolectric.buildActivity(Activity.class).create()) {
+      Activity activity = controller.get();
+      activity.getSharedPreferences(CoreActivity.GAME_PREFS, 0).edit().clear().commit();
+      CoreMenu menu = new CoreMenu(activity, host, false, 1920, 1080);
+      Method show = CoreMenu.class.getDeclaredMethod("showPage", int.class, boolean.class); show.setAccessible(true);
+      show.invoke(menu, 5, false);
+      ViewGroup body = (ViewGroup) field(menu, "body");
+      Button neck = findButtonWith(body, activity.getString(R.string.ingame_cheat_neck_break));
+      Button bloody = findButtonWith(body, activity.getString(R.string.ingame_cheat_bloody));
+      assertNotNull(neck);
+      assertSame("beside Bloody mode", bloody.getParent(), neck.getParent());
+      assertFalse("off by default", neck.isSelected());
+      assertNotNull("its help", findText(body, activity.getString(R.string.ingame_cheat_neck_break_help)));
+      neck.performClick();
+      neck.performClick();
+      assertEquals(java.util.Arrays.asList(true, false), told);
+    }
+  }
+
   @Test public void cheatsPageSwitchesSendTheirBits() throws Exception {
     final int[] sent = {-1};
+    final java.util.List<Integer> actions = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
     final int[] enemySeed = {-1};
     final Boolean[] jacket = {null};
     CoreMenu.Host host = (CoreMenu.Host) Proxy.newProxyInstance(CoreMenu.Host.class.getClassLoader(),
         new Class<?>[] {CoreMenu.Host.class}, (proxy, method, args) -> {
           if (method.getName().equals("cheatsChanged")) sent[0] = (Integer) args[0];
+          if (method.getName().equals("cheatAction")) actions.add((Integer) args[0]);
           if (method.getName().equals("leonJacketChanged")) {
             jacket[0] = (Boolean) args[0];
             // as CoreActivity: the setting the button reads at its next press
@@ -658,13 +753,12 @@ public class CoreMenuLayoutTest {
       // extra games; random items and enemies; case, money)
       assertEquals(0, heading(body, activity, R.string.ingame_cheat_section_player));
       // (1.1.0, the project owner's fourth menu round, 21.11.2026) always two a row, beside side labels: Options (health |
-      // ammo, invisibility | one-hit kill, steady aim | costumes), Basic weapons (Handcannon | Killer7, Matilda |
-      // Chicago Typewriter), Explosives (Mine Thrower | rocket launcher)
+      // ammo, invisibility | one-hit kill, steady aim | costumes); (1.2.3, the project owner's items 6 and 7) Into the
+      // case: Weapon | Special weapon, Upgrade | Grenade (four selectors instead of the six weapon buttons)
       String[][] labels = {{"ingame_cheat_health", "ingame_cheat_ammo"}, {"ingame_cheat_invisible", "ingame_cheat_onehit"},
-          {"ingame_cheat_steady", "ingame_cheat_costume"}, {"ingame_cheat_handcannon", "ingame_cheat_killer7"},
-          {"ingame_cheat_matilda", "ingame_cheat_chicago"}, {"ingame_cheat_mine", "ingame_cheat_rocket"}};
-      int[] sides = {R.string.ingame_side_options, 0, 0, R.string.ingame_side_basic_weapons, 0,
-          R.string.ingame_side_explosive_weapons};
+          {"ingame_cheat_steady", "ingame_cheat_costume"}, {"ingame_cheat_pick_weapon", "ingame_cheat_pick_special"},
+          {"ingame_cheat_pick_upgrade", "ingame_cheat_pick_grenade"}};
+      int[] sides = {R.string.ingame_side_options, 0, 0, R.string.ingame_side_into_case, 0};
       ViewGroup[] rows = new ViewGroup[labels.length];
       for (int r = 0; r < labels.length; r++) {
         int first = activity.getResources().getIdentifier(labels[r][0], "string", activity.getPackageName());
@@ -749,14 +843,27 @@ public class CoreMenuLayoutTest {
       assertEquals(0, game.getInt(CoreActivity.ENEMY_SEED, -1));
       assertEquals(0, enemySeed[0]);
       assertNotNull(findText(body, activity.getString(R.string.ingame_cheat_random_enemies_help)));
-      Button killer7 = (Button) weapons.getChildAt(1);
-      // a button lights up for a moment after a press
-      killer7.performClick(); assertTrue(killer7.isSelected());
+      // (1.2.3) "Weapon": the Handgun first (the project owner's order), unlit; the middle puts the one shown into the case (0x100 + its id, on a
+      // thread of its own), ‹ / › only choose
+      ArrowSelector weapon = (ArrowSelector) weapons.getChildAt(0), special = (ArrowSelector) weapons.getChildAt(1);
+      assertEquals(activity.getString(R.string.ingame_item_handgun), weapon.valueText());
+      assertEquals(CoreMenu.PICK_WEAPONS.length, weapon.count());
+      assertFalse(weapon.isSelected());
+      weapon.step(1);
+      assertEquals(activity.getString(R.string.ingame_item_punisher), weapon.valueText());
+      assertTrue("choosing sends nothing", actions.isEmpty());
+      // a picker lights up for a moment after a press
+      weapon.performClick(); assertTrue(weapon.isSelected());
+      org.robolectric.shadows.ShadowLooper looper = org.robolectric.shadows.ShadowLooper.shadowMainLooper();
+      for (int n = 0; actions.isEmpty() && n < 200; n++) { Thread.sleep(5); looper.runOneTask(); }
+      assertEquals(java.util.Arrays.asList(CoreMenu.CHEAT_PUT + 0x21), actions);
       // the flash ends after CHEAT_FLASH_MS: the main looper's tasks one by one, at most 2000 (idleMainLooper ran for
       // ever in a full run, 11.11.2026, see TestLooper)
-      org.robolectric.shadows.ShadowLooper looper = org.robolectric.shadows.ShadowLooper.shadowMainLooper();
-      for (int n = 0; killer7.isSelected() && n < 2000; n++) looper.runOneTask();
-      assertFalse(killer7.isSelected());
+      for (int n = 0; weapon.isSelected() && n < 2000; n++) looper.runOneTask();
+      assertFalse(weapon.isSelected());
+      assertEquals(activity.getString(R.string.ingame_cheat_matilda), special.valueText());
+      special.step(-1);
+      assertEquals("round to the last", activity.getString(R.string.ingame_item_infinite_launcher), special.valueText());
       // the story's player character below the buttons (03.11.2026): its player type << 5, the switches kept
       // three a row without a row label (03.11.2026)
       assertNull(findText(body, "Play as"));
@@ -1248,6 +1355,57 @@ public class CoreMenuLayoutTest {
       assertEquals(CoreActivity.RAPID_KNIFE, CoreActivity.rapidMode(input));
       input.edit().clear().apply();
       assertEquals(0, CoreActivity.rapidMode(input));
+    }
+  }
+
+  /** "Quick weapon switch" (1.2.1, the project owner, 29.11.2026): a selector Off › D-pad only › Swipe only › D-pad and
+   *  swipe under Controls → Assists, beside "Grenades in the cycle"; a saved "On" of before is "D-pad and swipe"; each
+   *  step goes to the host; the core's word leaves out the D-pad or the life gauge. */
+  @Test public void quickWeaponSelectorWithItsFourSteps() throws Exception {
+    try (var controller = Robolectric.buildActivity(Activity.class).create()) {
+      Activity activity = controller.get();
+      android.content.SharedPreferences input = activity.getSharedPreferences(CoreActivity.INPUT_PREFS, 0);
+      input.edit().clear().putBoolean(CoreActivity.QUICK_WEAPON, true).apply();
+      assertEquals("On of 1.2.0: both", 3, CoreActivity.quickWeaponMode(input));
+      final int[] sent = {-1};
+      CoreMenu.Host host = (CoreMenu.Host) java.lang.reflect.Proxy.newProxyInstance(CoreMenu.Host.class.getClassLoader(),
+          new Class<?>[] {CoreMenu.Host.class}, (proxy, method, args) -> {
+            if (method.getName().equals("quickWeaponModeChanged")) sent[0] = (Integer) args[0];
+            return method.getReturnType() == boolean.class ? Boolean.TRUE
+                : method.getReturnType() == float.class ? (Object) 1f : method.getReturnType() == int.class ? (Object) 0
+                : method.getReturnType() == double.class ? (Object) 60.0 : null;
+          });
+      CoreMenu menu = new CoreMenu(activity, host, false, 1920, 1080);
+      Method show = CoreMenu.class.getDeclaredMethod("showPage", int.class, boolean.class); show.setAccessible(true);
+      show.invoke(menu, 3, false);  // CONTROLS
+      View root = (View) field(menu, "root");
+      ArrowSelector quick = selectorNamed(root, activity.getString(R.string.ingame_quick_weapon));
+      Button grenades = findButton(root, activity.getString(R.string.ingame_quick_weapon_grenades));
+      assertNotNull(quick);
+      assertNotNull(grenades);
+      assertSame("beside the grenades", grenades.getParent(), quick.getParent());
+      assertEquals(4, quick.count());
+      assertTrue(quick.getText().toString().contains(activity.getString(R.string.ingame_quick_both)));
+      assertTrue(quick.step(1));
+      assertEquals(0, sent[0]);
+      assertTrue(quick.getText().toString().contains(activity.getString(R.string.ingame_off)));
+      assertTrue(quick.step(1));
+      assertEquals(CoreActivity.QUICK_DPAD, sent[0]);
+      assertTrue(quick.getText().toString().contains(activity.getString(R.string.ingame_quick_dpad)));
+      assertTrue(quick.step(1));
+      assertEquals(CoreActivity.QUICK_SWIPE, sent[0]);
+      assertTrue(quick.getText().toString().contains(activity.getString(R.string.ingame_quick_swipe)));
+      assertTrue(hasText(root, activity.getString(R.string.ingame_quick_weapon_help)));
+      // the new setting wins over the switch of before; off without either
+      input.edit().putInt(CoreActivity.QUICK_WEAPON_MODE, CoreActivity.QUICK_SWIPE).apply();
+      assertEquals(CoreActivity.QUICK_SWIPE, CoreActivity.quickWeaponMode(input));
+      input.edit().clear().apply();
+      assertEquals(0, CoreActivity.quickWeaponMode(input));
+      // the core's word (re4_core_quick_weapon): on | grenades << 1 | 4 without the D-pad | 8 without the life gauge
+      assertEquals(0x40000000 | 4 | 8, CoreActivity.quickWeaponHow(0, false));
+      assertEquals(0x40000000 | 1 | 8, CoreActivity.quickWeaponHow(CoreActivity.QUICK_DPAD, false));
+      assertEquals(0x40000000 | 1 | 2 | 4, CoreActivity.quickWeaponHow(CoreActivity.QUICK_SWIPE, true));
+      assertEquals(0x40000000 | 1, CoreActivity.quickWeaponHow(3, false));
     }
   }
 

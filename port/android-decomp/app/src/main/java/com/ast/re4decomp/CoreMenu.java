@@ -136,8 +136,9 @@ final class CoreMenu extends Dialog {
     void rapidFireChanged(int mode);
     /** "Knife parry" (1.1.8, Assists; CoreActivity.KNIFE_PARRY holds it): a knife slash just before a Ganado's swing. */
     default void knifeParryChanged(boolean on) { }
-    /** "Quick weapon switch" (1.1.7) and its "Grenades in the cycle". */
-    default void quickWeaponChanged(boolean on) { }
+    /** "Quick weapon switch" (1.1.7; since 1.2.1 CoreActivity.QUICK_WEAPON_MODE: 0 off, 1 the D-pad only, 2 a swipe on
+     *  the life gauge only, 3 both) and its "Grenades in the cycle". */
+    default void quickWeaponModeChanged(int mode) { }
     default void quickWeaponGrenadesChanged(boolean on) { }
     /** The cheat "Costumes · Leon's jacket" (1.0): Leon keeps his brown jacket (CoreBridge.setLeonJacket). */
     void leonJacketChanged(boolean on);
@@ -184,6 +185,8 @@ final class CoreMenu extends Dialog {
     /** "First person" (1.1.8). */
     void firstPersonChanged(boolean on);
     void survivalChanged(boolean on);
+    /** The cheat "Neck break (HUNK)" (1.2.2, ENEMIES AND WORLD beside "Bloody mode"; CoreActivity.NECK_BREAK holds it). */
+    void neckBreakChanged(boolean on);
     /** "More enemies" (1.1.0, ENEMIES AND WORLD): a new seed each time it goes on, 0 off (CoreActivity.MORE_ENEMIES). */
     void moreEnemiesChanged(int seed);
     /** "Photo mode" switched on and photo mode not on yet: the header's button starts it (1.1.0, the way on touch). */
@@ -271,6 +274,8 @@ final class CoreMenu extends Dialog {
   private int page, requestSerial;
   private boolean working, slotPresent;
   private TextView graphicsLine, cardLine, slotDetails, slotDate, slotStatus, cheatStatus;
+  // (1.2.2) under the resolution line: a fixed level with 60 FPS above the benchmark's 60 FPS level (showGraphics)
+  private TextView above60Hint;
   // Cheats & Mods, HD textures (mods()): the pack's line, the import button (Cancel while it runs)
   private TextView hdStatus;
   private Button hdImport;
@@ -905,7 +910,7 @@ final class CoreMenu extends Dialog {
   private void showPage(int next, boolean focus) {
     if (working) return;
     scrollY[page] = scroll.getScrollY(); page = next; ++requestSerial;
-    body.removeAllViews(); graphicsLine = null; cardLine = null; exportAll = null; cheatStatus = null;
+    body.removeAllViews(); graphicsLine = null; above60Hint = null; cardLine = null; exportAll = null; cheatStatus = null;
     hdStatus = null; hdImport = null;
     bindingButtons = null; controllerButton = null; mapStatus = null;
     if (next != CONTROLLER) { captureAction = -1; main.removeCallbacks(captureTimeout); }
@@ -1191,7 +1196,13 @@ final class CoreMenu extends Dialog {
         new int[] {1, 3, 0, 5, 2}, 0, Integer.MAX_VALUE);
     into = buttonsRow(resolution);
     resolutionChoices();
-    graphicsLine = groupText(resolution, ""); graphicsLine.setPadding(dp(MenuLayout.GAP), dp(4), dp(MenuLayout.GAP), dp(10)); showGraphics();
+    graphicsLine = groupText(resolution, ""); graphicsLine.setPadding(dp(MenuLayout.GAP), dp(4), dp(MenuLayout.GAP), dp(10));
+    // (1.2.2, the project owner: "Ja, Hinweis", 30.11.2026) a hint, no switch: a fixed level with 60 FPS above the level
+    // the benchmark measured for 60 FPS (a user's Infinix X6880: fixed 1.5x, the benchmark 1x; 60 FPS fell to 30 again
+    // and again), Dynamic named; in the menu's gold, under the resolution line
+    above60Hint = groupText(resolution, ""); above60Hint.setTextColor(GOLD);
+    above60Hint.setPadding(dp(MenuLayout.GAP), 0, dp(MenuLayout.GAP), dp(10));
+    showGraphics();
     // "Display resolution" (1.1.0): the size sent to the screen, the display's scaler stretches it (CoreActivity)
     // (1.1.0, the project owner's third menu round, 21.11.2026) side by side: display resolution | upscaler, MSAA | FXAA,
     // texture filter | sharper menu text
@@ -1361,7 +1372,8 @@ final class CoreMenu extends Dialog {
     LinearLayout hud = features;
     MenuLayout.Buttons hudRow = buttonsRow(hud);
     MenuLayout.Buttons parts = new MenuLayout.Buttons(getContext(), 2);
-    TextView hudHelp = text(s(R.string.ingame_hud_help), 15, false);
+    // (1.2.2) with a sentence on the temperature: whose it is, and its colours
+    TextView hudHelp = text(s(R.string.ingame_hud_help) + " " + s(R.string.ingame_hud_temperature_help), 15, false);
     hudHelp.setPadding(dp(MenuLayout.GAP), dp(4), dp(MenuLayout.GAP), dp(8));
     int fpsNow = CoreActivity.fpsPlace(graphics);
     selector(hudRow, R.string.ingame_info_hud, texts(fpsLabels), fpsNow, 0, next -> {
@@ -1379,6 +1391,9 @@ final class CoreMenu extends Dialog {
     hudBox(parts, R.string.ingame_hud_hz, InfoHud.HZ);
     hudBox(parts, R.string.ingame_resolution, InfoHud.RESOLUTION);
     hudBox(parts, R.string.ingame_hud_time, InfoHud.TIME);
+    // (1.2.2, wish of the project owner, 30.11.2026) the temperature and the battery, off until ticked (InfoHud)
+    hudBox(parts, R.string.ingame_hud_temperature, InfoHud.TEMPERATURE);
+    hudBox(parts, R.string.ingame_hud_battery, InfoHud.BATTERY);
     hud.addView(hudHelp);
     parts.setVisibility(fpsNow != 0 ? View.VISIBLE : View.GONE);
     hudHelp.setVisibility(fpsNow != 0 ? View.VISIBLE : View.GONE);
@@ -1386,7 +1401,8 @@ final class CoreMenu extends Dialog {
     help(R.string.ingame_skip_intro_help);
     help(R.string.ingame_photo_mode_help);
   }
-  /** One of the Information HUD's check boxes (InfoHud): on until cleared, the HUD takes it at once. */
+  /** One of the Information HUD's check boxes (InfoHud): on until cleared (the temperature and the battery off until
+   *  ticked), the HUD takes it at once. */
   private CheckBox hudBox(MenuLayout.Buttons parent, int label, String part) {
     CheckBox box = new CheckBox(getContext());
     box.setText(s(label)); box.setTextSize(15); box.setTextColor(FocusLook.text(ColorStateList.valueOf(INK)));
@@ -1531,10 +1547,13 @@ final class CoreMenu extends Dialog {
         R.string.ingame_rapid_knife, R.string.ingame_rapid_both}), CoreActivity.rapidMode(input), 0,
         next -> host.rapidFireChanged(next));
     // "Quick weapon switch" (1.1.7, wish of the project owner, 28.11.2026): the case's weapons without the case (D-pad
-    // left / right, the mapped keys, 1..9, the wheel, a finger on the life gauge), off; "Grenades in the cycle" beside it
+    // left / right, the mapped keys, 1..9, the wheel, a finger on the life gauge), off; "Grenades in the cycle" beside it.
+    // Since 1.2.1 (the project owner, 29.11.2026) a selector: Off › D-pad only › Swipe only › D-pad and swipe; "On" of
+    // before is "D-pad and swipe"
     MenuLayout.Buttons quickRow = buttonsRow(assists);
-    toggle(quickRow, R.string.ingame_quick_weapon, input.getBoolean(CoreActivity.QUICK_WEAPON, false),
-        on -> host.quickWeaponChanged(on));
+    selector(quickRow, R.string.ingame_quick_weapon, texts(new int[] {R.string.ingame_off, R.string.ingame_quick_dpad,
+        R.string.ingame_quick_swipe, R.string.ingame_quick_both}), CoreActivity.quickWeaponMode(input), 0,
+        next -> host.quickWeaponModeChanged(next));
     toggle(quickRow, R.string.ingame_quick_weapon_grenades,
         input.getBoolean(CoreActivity.QUICK_WEAPON_GRENADES, false), on -> host.quickWeaponGrenadesChanged(on));
     // "Gentler QTEs" (wish of the project owner, 14.11.2026: Professional's quick-time events "not to be done by touch,
@@ -1625,12 +1644,21 @@ final class CoreMenu extends Dialog {
         }, CoreMenu::degrees);
     view[1].setContentDescription(s(R.string.ingame_fov));
     // the laser sight's colour, beam and dot (wish of the project owner, 04.11.2026)
-    into = buttonsRow(labelledOptions(R.string.ingame_laser_section));
+    MenuLayout.Buttons laserRow = buttonsRow(labelledOptions(R.string.ingame_laser_section));
+    into = laserRow;
     rowChoices(new String[] {s(R.string.ingame_laser_red), s(R.string.ingame_laser_blue),
         s(R.string.ingame_laser_green), s(R.string.ingame_laser_yellow)}, new int[] {0, 1, 2, 3},
         input.getInt(CoreActivity.LASER_COLOUR, 0), 4, colour -> {
           input.edit().putInt(CoreActivity.LASER_COLOUR, colour).apply();
-          CoreBridge.setLaserColour(colour);
+          CoreBridge.setLaserColour(CoreActivity.laserSight(input));
+        });
+    // (1.2.3, wish of the project owner, 01.12.2026) beside the colour: the aim sight, the game's laser beam, its dot
+    // only, a small crosshair or none (runtime/laser_colour.cpp, patch 0272)
+    selector(laserRow, R.string.ingame_aim_sight, new String[] {s(R.string.ingame_aim_sight_beam),
+        s(R.string.ingame_aim_sight_dot), s(R.string.ingame_aim_sight_cross), s(R.string.ingame_off)},
+        Math.max(0, Math.min(3, input.getInt(CoreActivity.AIM_SIGHT, 0))), 0, step -> {
+          input.edit().putInt(CoreActivity.AIM_SIGHT, step).apply();
+          CoreBridge.setLaserColour(CoreActivity.laserSight(input));
         });
     // "First person" (1.1.8): the eye height and how far ahead of Leon the camera sits, in five steps each
     into = buttonsRow(labelledOptions(R.string.ingame_fp_height));
@@ -1651,7 +1679,7 @@ final class CoreMenu extends Dialog {
           input.edit().putInt(CoreActivity.FP_HIDE, fpHideValue).apply();
           CoreBridge.setFirstPersonView(input.getInt(CoreActivity.FP_HEIGHT, 1700), input.getInt(CoreActivity.FP_FORWARD, 250) + 1000 * fpHideValue);
         });
-    help(R.string.ingame_far_camera_help); help(R.string.ingame_fov_help);
+    help(R.string.ingame_far_camera_help); help(R.string.ingame_fov_help); help(R.string.ingame_aim_sight_help);
     // the button mapping in a section of its own (the fourth menu round): "Map buttons and keys", the side label "Assign"
     heading(R.string.ingame_mapping_section);
     controllerButton = cellAction(buttonsRow(labelledOptions(R.string.ingame_side_assign)),
@@ -1874,7 +1902,9 @@ final class CoreMenu extends Dialog {
       cancelCapture();
       if (same) return;
     }
-    captureAction = action; captureFirst = 0; captureL = captureR = true;  // a trigger held now does not count
+    // (1.2.2) the triggers from their first press: a trigger that only moves its axis and jumps to full at once (no
+    // BUTTON_L2 / R2 key) counted only from its second press when they started as held
+    captureAction = action; captureFirst = 0; captureL = captureR = false;
     Button b = bindingButtons[action];
     b.setText(s(ActionMap.combination(action) ? R.string.ingame_map_hold : R.string.ingame_map_press));
     b.setSelected(true);
@@ -1930,13 +1960,25 @@ final class CoreMenu extends Dialog {
       if (event.getAction() == KeyEvent.ACTION_DOWN) cancelCapture();
       return true;
     }
-    if (event.getAction() != KeyEvent.ACTION_DOWN || event.getRepeatCount() > 0) return true;
-    boolean keyboard = !KeyEvent.isGamepadButton(key) && CoreActivity.keyboardDevice(event.getDevice());
+    // (1.2.2) a key as the game takes it (CoreActivity.dispatchKeyEvent): a keyboard's only when the device is no
+    // controller ("Force controller detection" makes a pad Android lists as a keyboard one), a controller's only from a
+    // controller or a gamepad button. Until 1.2.1 the controller page took any key: the phone's volume key or a
+    // headset's media key took the action, and in the game it never reached it
+    final boolean controllerKey = CoreActivity.controller(event) || KeyEvent.isGamepadButton(key);
+    boolean keyboard = !controllerKey && CoreActivity.keyboardDevice(event.getDevice());
     boolean wantKeyboard = mapKind == ActionMap.KIND_KEYBOARD;
-    if (keyboard != wantKeyboard) {
+    if (!wantKeyboard && !controllerKey && !keyboard && event.isSystem()) {
+      return false;  // the volume, a headset's play key: Android's, also while waiting
+    }
+    if (event.getAction() != KeyEvent.ACTION_DOWN || event.getRepeatCount() > 0) return true;
+    if (key == KeyEvent.KEYCODE_UNKNOWN) {
+      showMapStatus(s(R.string.ingame_map_no_code));  // (1.2.2) a button Android gives no key code: nothing to keep
+    } else if (keyboard != wantKeyboard) {
       showMapStatus(s(wantKeyboard ? R.string.ingame_map_use_keyboard : R.string.ingame_map_use_controller));
     } else if (wantKeyboard ? ActionMap.fixedKeyboardButton(key) != 0 : CoreInput.dpad(key) != 0) {
       showMapStatus(s(R.string.ingame_map_fixed_key));
+    } else if (!wantKeyboard && !controllerKey) {
+      showMapStatus(s(R.string.ingame_map_use_controller));
     } else {
       captured(wantKeyboard ? key : host.faceLabel(key));
     }
@@ -2338,6 +2380,45 @@ final class CoreMenu extends Dialog {
       cheatAction(what, label);
     });
   }
+  /** (1.2.3) The core's action that puts item `id` into the case (runtime/cheats.cpp re4CheatPerform: 0x100 + id). */
+  static final int CHEAT_PUT = 0x100;
+  /** "Weapon": the merchant's weapons, weakest to strongest (the firepower at level 1, em_dm_val.cpp WeaponLevelTbl), the
+   *  Handgun first (the project owner, 01.12.2026: "Tausche mit Pistole und TMP in der Reihung"): Handgun, Punisher, TMP, Red9, Blacktail, Mine Thrower, Shotgun, Rifle, Riot Gun, Striker, Rifle (semi-auto), Broken
+   *  Butterfly, Killer7, Rocket Launcher; every disc has them all (the check of 01.12.2026, builds\workthread-1.2.3\
+   *  item67-data). As a found one: base levels, its magazine full. */
+  static final int[] PICK_WEAPONS = {0x23, 0x21, 0x30, 0x25, 0x27, 0x36, 0x2C, 0x2E, 0x94, 0x2D, 0x2F, 0x29, 0x2A, 0x35};
+  static final int[] PICK_WEAPON_NAMES = {R.string.ingame_item_handgun, R.string.ingame_item_punisher,
+      R.string.ingame_item_tmp, R.string.ingame_item_red9, R.string.ingame_item_blacktail, R.string.ingame_cheat_mine,
+      R.string.ingame_item_shotgun, R.string.ingame_item_rifle, R.string.ingame_item_riot_gun, R.string.ingame_item_striker,
+      R.string.ingame_item_rifle_semi, R.string.ingame_item_broken_butterfly, R.string.ingame_cheat_killer7,
+      R.string.ingame_cheat_rocket};
+  /** "Special weapon": what the game gives only for a finished game or an extra game (no merchant sells it): Matilda,
+   *  Chicago Typewriter, Handcannon, the infinite rocket launcher; at their highest levels as the buttons before. */
+  static final int[] PICK_SPECIALS = {0x03, 0x34, 0x37, 0x6D};
+  static final int[] PICK_SPECIAL_NAMES = {R.string.ingame_cheat_matilda, R.string.ingame_cheat_chicago,
+      R.string.ingame_cheat_handcannon, R.string.ingame_item_infinite_launcher};
+  /** "Upgrade": the parts (a loose part, put on in the case as one bought): silencer, the Red9's and the TMP's stock,
+   *  the rifles' scopes, the infrared scope, the Mine Thrower's scope. */
+  static final int[] PICK_UPGRADES = {0x3F, 0x42, 0x43, 0x44, 0x45, 0xC5, 0xAA};
+  static final int[] PICK_UPGRADE_NAMES = {R.string.ingame_item_silencer, R.string.ingame_item_stock_red9,
+      R.string.ingame_item_stock_tmp, R.string.ingame_item_scope_rifle, R.string.ingame_item_scope_semi,
+      R.string.ingame_item_scope_infrared, R.string.ingame_item_scope_mine};
+  /** "Grenade": flash, incendiary, hand grenade. */
+  static final int[] PICK_GRENADES = {0x0E, 0x02, 0x01};
+  static final int[] PICK_GRENADE_NAMES = {R.string.ingame_item_flash_grenade, R.string.ingame_item_incendiary,
+      R.string.ingame_item_hand_grenade};
+  /** A selector of the cheat page's "Into the case" (1.2.3): its name small on top, the item big below; ‹ / › choose,
+   *  the middle (or A) puts the item shown into the case and lights the cell up for a moment. */
+  private ArrowSelector cheatPicker(MenuLayout.Buttons parent, int name, int[] ids, int[] names) {
+    ArrowSelector a = new ArrowSelector(getContext(), s(name), texts(names), 0, 0);
+    style(a); a.finishLook();
+    a.setAction(i -> {
+      a.flash(true); main.postDelayed(() -> a.flash(false), CHEAT_FLASH_MS);
+      cheatAction(CHEAT_PUT + ids[i], s(names[i]), ids == PICK_SPECIALS);
+    });
+    parent.addButton(a);
+    return a;
+  }
   /** The cheat switches with "Random items" on (with `seed`, 0 .. 2^20 - 1) or off (no seed). */
   static int withRandomItems(int bits, boolean on, int seed) {
     bits &= ~(RANDOM_ITEMS_BIT | SEED_BITS);
@@ -2372,16 +2453,16 @@ final class CoreMenu extends Dialog {
     // the special costumes, out of the player character's section (the project owner, 16.11.2026)
     costumeSwitch(player3);
     heading(R.string.ingame_cheat_section_weapons);
-    LinearLayout basic = labelledOptions(R.string.ingame_side_basic_weapons);
-    MenuLayout.Buttons weapons = cheatRow(basic);
-    cheatButton(weapons, 5, R.string.ingame_cheat_handcannon);
-    cheatButton(weapons, 1, R.string.ingame_cheat_killer7);
-    MenuLayout.Buttons weapons2 = cheatRow(basic);
-    cheatButton(weapons2, 9, R.string.ingame_cheat_matilda);
-    cheatButton(weapons2, 6, R.string.ingame_cheat_chicago);
-    MenuLayout.Buttons launchers = cheatRow(labelledOptions(R.string.ingame_side_explosive_weapons));
-    cheatButton(launchers, 8, R.string.ingame_cheat_mine);
-    cheatButton(launchers, 7, R.string.ingame_cheat_rocket);
+    // (1.2.3, the project owner's items 6 and 7, 01.12.2026) instead of the six weapon buttons ("Basic weapons",
+    // "Explosives"): four selectors, ‹ / › choose, the middle (or A) puts the item shown into the case once and lights
+    // the cell up for a moment as the buttons did (runtime/cheats.cpp, the core's action CHEAT_PUT + the item)
+    LinearLayout intoCase = labelledOptions(R.string.ingame_side_into_case);
+    MenuLayout.Buttons picks = cheatRow(intoCase);
+    cheatPicker(picks, R.string.ingame_cheat_pick_weapon, PICK_WEAPONS, PICK_WEAPON_NAMES);
+    cheatPicker(picks, R.string.ingame_cheat_pick_special, PICK_SPECIALS, PICK_SPECIAL_NAMES);
+    MenuLayout.Buttons picks2 = cheatRow(intoCase);
+    cheatPicker(picks2, R.string.ingame_cheat_pick_upgrade, PICK_UPGRADES, PICK_UPGRADE_NAMES);
+    cheatPicker(picks2, R.string.ingame_cheat_pick_grenade, PICK_GRENADES, PICK_GRENADE_NAMES);
     // the switch "Automatic QTEs" and the button "Unlock extra games" (Assignment Ada, The Mercenaries), half the
     // row each (wish of the project owner, 29.10.2026)
     heading(R.string.ingame_cheat_section_game);
@@ -2451,6 +2532,10 @@ final class CoreMenu extends Dialog {
     MenuLayout.Buttons survival = cheatRow(advanced);
     toggle(survival, R.string.ingame_survival, game.getBoolean(CoreActivity.MERC_SURVIVAL, false),
         on -> host.survivalChanged(on));
+    // "Neck break (HUNK)" beside it (1.2.2, GitHub issue 401, the project owner: "noch in 1.2.2"): Leon finishes a
+    // staggered Ganado as HUNK does in The Mercenaries; off by default
+    toggle(survival, R.string.ingame_cheat_neck_break, game.getBoolean(CoreActivity.NECK_BREAK, false),
+        on -> host.neckBreakChanged(on));
     help(R.string.ingame_cheat_random_items_help);
     help(R.string.ingame_cheat_random_enemies_help);
     help(R.string.ingame_health_bars_help);
@@ -2458,6 +2543,7 @@ final class CoreMenu extends Dialog {
     help(R.string.ingame_cheat_bloody_help);
     help(R.string.ingame_first_person_help);
     help(R.string.ingame_survival_help);
+    help(R.string.ingame_cheat_neck_break_help);
     help(R.string.ingame_cheats_help);
     playerCharacter();
     mods();
@@ -2911,6 +2997,10 @@ final class CoreMenu extends Dialog {
   }
   /** The game is held while the menu is open: the core does a button at once and answers. */
   private void cheatAction(int what, int label) {
+    cheatAction(what, s(label), what == 1 || (what >= 5 && what <= 9));
+  }
+  /** `raises`: an item already owned is raised to its highest levels (the weapon buttons, the special weapons). */
+  private void cheatAction(int what, String name, boolean raises) {
     if (working) return;
     final int serial = requestSerial;
     new Thread(() -> {
@@ -2931,10 +3021,10 @@ final class CoreMenu extends Dialog {
           return;
         }
         String text;
-        if (done == 1) text = getContext().getString(R.string.ingame_cheat_done, s(label));
+        if (done == 1) text = getContext().getString(R.string.ingame_cheat_done, name);
         else if (done == 2 && what == 10) text = s(R.string.ingame_cheat_refill_full);
-        else if (done == 2 && (what == 1 || (what >= 5 && what <= 9))) text = getContext().getString(R.string.ingame_cheat_raised, s(label));
-        else if (done == 2) text = getContext().getString(R.string.ingame_cheat_already, s(label));
+        else if (done == 2 && raises) text = getContext().getString(R.string.ingame_cheat_raised, name);
+        else if (done == 2) text = getContext().getString(R.string.ingame_cheat_already, name);
         else if (done == 0) text = s(R.string.ingame_cheat_not_now);
         else if (done == -1 && what == 11) text = s(R.string.ingame_cheat_sort_failed);
         else if (done == -1) text = s(R.string.ingame_cheat_no_room);
@@ -3095,6 +3185,14 @@ final class CoreMenu extends Dialog {
     return cap >= 2 && cap <= 8 ? cap : 2 * screen;
   }
 
+  /** (1.2.2) The benchmark's level for 60 FPS (halves) when 60 FPS is on and the chosen fixed level is above it (the
+   *  hint under the resolution; core_mode.cpp logs the same), else 0: Dynamic, 60 FPS off, no benchmark, at or below. */
+  static int fixedAbove60(SharedPreferences g) {
+    int chosen = scaleHalves(g), cap = g.getInt(DYN_CAP_60, 0);
+    boolean fixed = chosen >= 2 && chosen <= 8, measured = cap >= 2 && cap <= 8;
+    return g.getBoolean("smooth60", false) && fixed && measured && chosen > cap ? cap : 0;
+  }
+
   /** The resolution the chosen level gives. */
   private void showGraphics() {
     int chosen = scaleHalves(graphics), halves = chosen;
@@ -3108,6 +3206,12 @@ final class CoreMenu extends Dialog {
     graphicsLine.setText(String.format(Locale.ROOT, s(chosen == 0 ? R.string.ingame_resolution_line_auto
         : R.string.ingame_resolution_line), 640 * halves / 2, rows * halves / 2,
         scaleNumber(halves, Locale.getDefault()), screenWidth, screenHeight));
+    if (above60Hint != null) {
+      int cap = fixedAbove60(graphics);
+      above60Hint.setVisibility(cap != 0 ? View.VISIBLE : View.GONE);
+      if (cap != 0)
+        above60Hint.setText(getContext().getString(R.string.ingame_resolution_above60, scaleNumber(cap, Locale.getDefault())));
+    }
   }
 
   /**

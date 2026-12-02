@@ -1099,6 +1099,12 @@ void re4ipc_set_first_person_view(int height, int forward)
     post(kFirstPersonView, height, forward, 0);
 }
 
+// The cheat "HUNK's neck break" (1.2.2): to the core process, no reply
+void re4ipc_set_neck_break(int on)
+{
+    post(kNeckBreak, on ? 1 : 0, 0, 0);
+}
+
 void re4ipc_set_gentle_qte(int on)
 {
     post(kSetGentleQte, on ? 1 : 0, 0, 0);

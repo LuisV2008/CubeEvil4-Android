@@ -21,6 +21,11 @@
     <string name="ingame_laser_blue">Синий</string>
     <string name="ingame_laser_green">Зелёный</string>
     <string name="ingame_laser_yellow">Жёлтый</string>
+    <string name="ingame_aim_sight">Прицел</string>
+    <string name="ingame_aim_sight_beam">Лазерный луч</string>
+    <string name="ingame_aim_sight_dot">Лазерная точка</string>
+    <string name="ingame_aim_sight_cross">Перекрестие</string>
+    <string name="ingame_aim_sight_help">Прицел: лазерный луч игры, только его точка на цели, небольшое перекрестие там, куда идёт выстрел, или ничего. Прицеливание и захват цели не меняются.</string>
     <string name="ingame_postprocessing">Постобработка</string>
     <string name="ingame_effects">Эффекты</string>
     <string name="ingame_optional_features">Дополнительно</string>
@@ -40,8 +45,6 @@
     <string name="ingame_side_assign">Назначить</string>
     <string name="ingame_side_profile">Профиль</string>
     <string name="ingame_side_options">Параметры</string>
-    <string name="ingame_side_basic_weapons">Обычное оружие</string>
-    <string name="ingame_side_explosive_weapons">Взрывное оружие</string>
     <string name="ingame_side_unlocks">Открытия</string>
     <string name="ingame_side_stacking">Стопки</string>
     <string name="ingame_side_random">Случайность</string>
@@ -71,6 +74,10 @@
     <string name="ingame_hud_hz">Гц экрана</string>
     <string name="ingame_hud_time">Ч:М:С с начала игры</string>
     <string name="ingame_hud_help">Ч:М:С — собственное время игры, его хранит каждое сохранение, как на GameCube. Время в этом меню или в фоне не считается.</string>
+    <string name="ingame_hud_temperature">Температура</string>
+    <string name="ingame_hud_battery">Заряд батареи</string>
+    <string name="ingame_hud_battery_word">Батарея</string>
+    <string name="ingame_hud_temperature_help">Температура: процессора (CPU), где Android разрешает приложениям её читать, иначе батареи («Батарея»). Жёлтая и красная, когда Android сообщает, что устройство нагревается.</string>
     <string name="ingame_skip_intro">Пропустить вступление</string>
     <string name="ingame_skip_intro_help">Пропустить вступление: при запуске игра сразу открывает главное меню, без логотипов и предупреждения о здоровье (со следующего запуска).</string>
     <string name="ingame_photo_mode">Фоторежим</string>
@@ -130,6 +137,7 @@
     <string name="ingame_rt_shadows_why_memory">меньше 4 ГБ памяти</string>
     <string name="ingame_resolution_line">Разрешение: %1$d × %2$d пикс. (уровень %3$s) · экран %4$d × %5$d · применяется после закрытия меню. Более высокие уровни требуют больше ресурсов.</string>
     <string name="ingame_resolution_line_auto">Разрешение: %1$d × %2$d пикселей (динамическое, %3$s уровень) · разрешение %4$d × %5$d · применится после закрытия меню. Динамическое разрешение снижает уровень, пока видеокарта не успеет отрисовать нужную частоту кадров.</string>
+    <string name="ingame_resolution_above60">При 60 FPS этот уровень выше %1$s× — уровня, который бенчмарк измерил для 60 FPS на этом устройстве: 60 FPS могут снова и снова падать до 30. Динамическое дольше держит 60 FPS (до %1$s×, на уровень ниже, пока GPU не справляется).</string>
 
     <string name="ingame_controls">Управление</string>
     <string name="ingame_touch_controls">Сенсорное управление</string>
@@ -155,7 +163,7 @@
     <string name="ingame_auto_aim_help">Автоприцел: когда вы поднимаете оружие, прицел перескакивает на ближайшего врага впереди и ненадолго следует за ним (встроенная помощь прицеливания игры).</string>
     <string name="ingame_always_run_help">Всегда бежать: Леон бежит, как только вы двигаетесь; удерживайте кнопку бега (например, B), чтобы идти шагом.</string>
     <string name="ingame_body_turn">Поворот Леона мышью / зоной обзора</string>
-    <string name="ingame_body_turn_help">Поворот Леона мышью / зоной обзора: движение мыши или свайп вбок по сенсорной зоне обзора поворачивает Леона; вверх и вниз двигает камеру, как раньше. Прицеливание не меняется. «Скорость поворота» рядом делает поворот Леона быстрее или медленнее (1× как раньше).</string>
+    <string name="ingame_body_turn_help">Поворот Леона мышью / зоной обзора: движение мыши, свайп вбок по сенсорной зоне обзора или правый стик контроллера вбок поворачивает Леона; вверх и вниз двигает камеру, как раньше. Прицеливание не меняется. «Скорость поворота» рядом делает поворот Леона быстрее или медленнее (1× как раньше).</string>
     <string name="ingame_body_turn_speed">Скорость поворота</string>
     <string name="ingame_gentle_qte">Мягкие QTE (Professional)</string>
     <string name="ingame_gentle_qte_help">Мягкие QTE: в Professional события с кнопками дают столько же времени и требуют столько же нажатий, как в Normal; урон и враги остаются как в Professional. Палец на изображении сразу нажимает кнопки подсказки, на любой сложности.</string>
@@ -404,6 +412,33 @@
     <string name="ingame_cheat_rocket">Ракетомёт</string>
     <string name="ingame_cheat_mine">Миномёт</string>
     <string name="ingame_cheat_matilda">Matilda</string>
+    <string name="ingame_side_into_case">В кейс</string>
+    <string name="ingame_cheat_pick_weapon">Оружие</string>
+    <string name="ingame_cheat_pick_special">Особое оружие</string>
+    <string name="ingame_cheat_pick_upgrade">Улучшение</string>
+    <string name="ingame_cheat_pick_grenade">Граната</string>
+    <string name="ingame_item_tmp">TMP</string>
+    <string name="ingame_item_punisher">Punisher</string>
+    <string name="ingame_item_handgun">Пистолет</string>
+    <string name="ingame_item_red9">Red9</string>
+    <string name="ingame_item_blacktail">Blacktail</string>
+    <string name="ingame_item_shotgun">Дробовик</string>
+    <string name="ingame_item_rifle">Винтовка</string>
+    <string name="ingame_item_riot_gun">Riot Gun</string>
+    <string name="ingame_item_striker">Striker</string>
+    <string name="ingame_item_rifle_semi">Винтовка (полуавтомат)</string>
+    <string name="ingame_item_broken_butterfly">Broken Butterfly</string>
+    <string name="ingame_item_infinite_launcher">Бесконечная ракетница</string>
+    <string name="ingame_item_silencer">Глушитель</string>
+    <string name="ingame_item_stock_red9">Приклад (Red9)</string>
+    <string name="ingame_item_stock_tmp">Приклад (TMP)</string>
+    <string name="ingame_item_scope_rifle">Прицел (винтовка)</string>
+    <string name="ingame_item_scope_semi">Прицел (полуавтомат)</string>
+    <string name="ingame_item_scope_infrared">Инфракрасный прицел</string>
+    <string name="ingame_item_scope_mine">Прицел (миномёт)</string>
+    <string name="ingame_item_flash_grenade">Светошумовая граната</string>
+    <string name="ingame_item_incendiary">Зажигательная граната</string>
+    <string name="ingame_item_hand_grenade">Ручная граната</string>
     <string name="ingame_cheat_case">Кейс XL</string>
     <string name="ingame_cheat_money">+1 000 000 PTAS</string>
     <string name="ingame_cheat_stack">Складывать предметы</string>
@@ -481,6 +516,7 @@
     <string name="ingame_map_fixed_key">Эта кнопка закреплена (крестовина, подтвердить, назад).</string>
     <string name="ingame_map_use_keyboard">Нажмите клавишу клавиатуры.</string>
     <string name="ingame_map_use_controller">Нажмите кнопку контроллера.</string>
+    <string name="ingame_map_no_code">Android не даёт этой кнопке кода клавиши: её нельзя назначить.</string>
     <string name="ingame_map_fixed_keyboard">Неизменно: стрелки — крестовина, Enter подтверждает, Backspace — назад.</string>
     <string name="ingame_map_fixed_controller">Неизменно: левый стик — движение, правый — обзор, крестовина остаётся крестовиной.</string>
     <string name="ingame_map_default">Стандарт: %1$s</string>
@@ -510,6 +546,8 @@
     <string name="ingame_more_enemies_help">Больше врагов: примерно на 40 процентов больше обычных Ганадо в комнате, в случайных местах, на любой сложности; со следующей комнаты. Боссы, особые враги и волны не меняются; только в сюжете. На сложности Berserker они есть всегда.</string>
     <string name="ingame_cheat_bloody">Кровавый режим</string>
     <string name="ingame_cheat_bloody_help">Кровавый режим: лужи крови от попаданий и павших врагов остаются на полу, пока вы не покинете комнату, а не исчезают через несколько секунд. До 160 луж одновременно (меньше с уменьшенными эффектами режима Potato); самые старые исчезают первыми, чтобы другим эффектам всегда хватало места.</string>
+    <string name="ingame_cheat_neck_break">Перелом шеи (HUNK)</string>
+    <string name="ingame_cheat_neck_break_help">Перелом шеи (HUNK): Леон добивает оглушённого ганадо, ломая ему шею, как HUNK в The Mercenaries, — всегда насмерть. Если паразит снаружи, он бьёт ногой; стоящего на коленях ганадо или того, кто сзади, — как раньше, ударом ноги или суплексом.</string>
     <string name="ingame_dof_light">Слабая</string>
     <string name="ingame_dof_strong">Сильная</string>
     <string name="ingame_player_view">Вид игрока</string>
@@ -667,7 +705,10 @@
     <string name="ingame_lang_read_failed">Не удалось прочитать пакет: %1$s</string>
     <string name="ingame_quick_weapon">Быстрая смена оружия</string>
     <string name="ingame_quick_weapon_grenades">Гранаты в цикле</string>
-    <string name="ingame_quick_weapon_help">Быстрая смена оружия: смена оружия без открытия кейса, в порядке кейса (сверху слева вниз направо); нож остаётся на своей кнопке. Контроллер: крестовина влево и вправо (не при прицеливании; стик по-прежнему ведёт и поворачивает) или клавиши, назначенные на «Следующее оружие» и «Предыдущее оружие». Клавиатура: 1–9 выбирают оружие, колесо мыши перебирает его (вне прицела). Сенсор: касание круглого индикатора здоровья выбирает следующее оружие, свайп по нему влево — следующее, вправо — предыдущее. Гранаты в цикле: и гранаты тоже.</string>
+    <string name="ingame_quick_dpad">Только крестовина</string>
+    <string name="ingame_quick_swipe">Только свайп</string>
+    <string name="ingame_quick_both">Крестовина и свайп</string>
+    <string name="ingame_quick_weapon_help">Быстрая смена оружия: смена оружия без открытия кейса, в порядке кейса (сверху слева вниз направо); нож остаётся на своей кнопке. Контроллер: крестовина влево и вправо (не при прицеливании; стик по-прежнему ведёт и поворачивает) или клавиши, назначенные на «Следующее оружие» и «Предыдущее оружие». Клавиатура: 1–9 выбирают оружие, колесо мыши перебирает его (вне прицела). Сенсор: касание круглого индикатора здоровья выбирает следующее оружие, свайп по нему влево — следующее, вправо — предыдущее. Только крестовина, Только свайп, Крестовина и свайп: что из двух меняет оружие (свайп: касание и свайп по индикатору здоровья); назначенные клавиши, клавиатура и колесо мыши меняют всегда, кроме «Выкл.». Гранаты в цикле: и гранаты тоже.</string>
     <string name="ingame_act_next_weapon">Следующее оружие</string>
     <string name="ingame_act_prev_weapon">Предыдущее оружие</string>
 </resources>
