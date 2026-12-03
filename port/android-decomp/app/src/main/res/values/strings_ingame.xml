@@ -197,6 +197,8 @@
     <string name="ingame_controller_aim_help">Controller aim with: Left Stick aims as on the GameCube. Right Stick: while L or R holds a weapon, the right stick aims, and up and down on the left stick zooms the scope and the binoculars.</string>
     <string name="ingame_move_aim">Move and aim</string>
     <string name="ingame_move_aim_help">Move and aim: while you aim, the left stick (or the touch move stick, or the move keys) walks Leon forward, back and to the sides, and you aim at the same time with the right stick, the touch area, the touch C stick or the mouse. Leon really walks while his upper body keeps the aim. Switching it on puts aiming on the touch area and the right stick and locks both \"aim with\" choices while it is on; switching it off gives your earlier choices back. Not with the scope or the binoculars up, and not while reloading.</string>
+    <string name="ingame_aim_curve">Aim curve</string>
+    <string name="ingame_aim_curve_help">Aim curve: while you aim with a stick (a controller\'s stick, the touch move stick or the touch C stick), a small push turns the aim slowly for precise shots, and a full push turns it as fast as before. The mouse, the touch area, the gyro and walking with Move and aim are not affected. Off by default.</string>
     <string name="ingame_touch_zoom_help">Zoom the scope or the binoculars by touch: drag up or down on the right half or on the touch C stick, or add the zoom buttons + and − with the gear at the top right.</string>
     <string name="ingame_gyro_sensitivity">Gyro sensitivity</string>
     <string name="ingame_gyro_sensitivity_help">Gyro sensitivity: at 3× the aim turns about as far as you turn the device, at 6× twice as far.</string>
@@ -396,6 +398,8 @@
     <string name="ingame_skip_auto_help">Frame skip Auto: nothing is left out while the game runs at full speed; only when it stays under 30 pictures a second for about half a second do both kinds of frame skip help (first the renderer\'s; the game\'s own only if it stays under 24 for two seconds, and more gently than Aggressive), until it has run at full speed for two seconds again.</string>
     <string name="ingame_even_pacing">Even frame pacing</string>
     <string name="ingame_even_pacing_help">Even frame pacing: On (the default) holds a picture back where needed so that every picture stays on the screen equally long (a steady 30, and 60 on screens faster than 60 Hz). Off shows each picture as soon as it is ready, as in older versions: a little more direct, but less even.</string>
+    <string name="ingame_hold_clocks">Hold higher clocks</string>
+    <string name="ingame_hold_clocks_help">Hold higher clocks: asks Android to keep the processor\'s clock up while the game draws, so heavy moments stutter less on phones that lower it too far between pictures (seen on HyperOS). The device gets warmer and uses more battery; Android still slows it down when it gets too hot. Off by default.</string>
     <string name="ingame_vk_bandwidth_help">Vulkan only: saves memory bandwidth on Mali and Adreno chips; the picture stays the same.</string>
     <string name="ingame_skip_or_smooth">Frame skip and 60 FPS exclude each other: switching one on switches the other off.</string>
     <string name="ingame_merge_help">Merges several objects into one call to the graphics driver. Can help phones with a slow driver (e.g. Mali GPUs); no effect with 60 FPS.</string>
@@ -451,6 +455,12 @@
     <string name="ingame_item_flash_grenade">Flash Grenade</string>
     <string name="ingame_item_incendiary">Incendiary Grenade</string>
     <string name="ingame_item_hand_grenade">Hand Grenade</string>
+    <string name="ingame_side_health">Health</string>
+    <string name="ingame_item_first_aid_spray">First Aid Spray</string>
+    <string name="ingame_cheat_pick_herb">Herb</string>
+    <string name="ingame_item_green_herb">Green Herb</string>
+    <string name="ingame_item_red_herb">Red Herb</string>
+    <string name="ingame_item_yellow_herb">Yellow Herb</string>
     <string name="ingame_cheat_case">Attaché case XL</string>
     <string name="ingame_cheat_money">+1,000,000 PTAS</string>
     <string name="ingame_cheat_stack">Stack items</string>

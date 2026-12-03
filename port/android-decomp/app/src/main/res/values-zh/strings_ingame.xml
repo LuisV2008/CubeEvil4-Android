@@ -187,6 +187,8 @@
     <string name="ingame_controller_aim_help">手柄瞄准方式：左摇杆与 GameCube 相同。右摇杆：按住 L 或 R 举起武器时用右摇杆瞄准，左摇杆上下缩放瞄准镜和望远镜。</string>
     <string name="ingame_move_aim">边走边瞄准</string>
     <string name="ingame_move_aim_help">边走边瞄准：瞄准时，左摇杆（或触控移动摇杆、移动键）让 Leon 前进、后退和侧移，同时用右摇杆、触控区域、触控 C 摇杆或鼠标瞄准。Leon 会真正迈步行走，上身保持瞄准。开启后瞄准改为触控区域和右摇杆，并在开启期间锁定两项“瞄准方式”选择；关闭后恢复之前的选择。使用瞄准镜或望远镜时以及换弹时无效。</string>
+    <string name="ingame_aim_curve">瞄准曲线</string>
+    <string name="ingame_aim_curve_help">瞄准曲线：用摇杆瞄准时（手柄的摇杆、触控移动摇杆或触控 C 摇杆），轻推让准星慢慢移动，便于精确射击；推到底时与以前一样快。鼠标、触控区域、陀螺仪以及“边走边瞄准”的行走不受影响。默认：关闭。</string>
     <string name="ingame_touch_zoom_help">触控缩放瞄准镜或望远镜：在右半屏或触控 C 摇杆上上下拖动，或通过右上角的齿轮添加缩放按钮 + 和 −。</string>
     <string name="ingame_gyro_sensitivity">陀螺仪灵敏度</string>
     <string name="ingame_gyro_sensitivity_help">陀螺仪灵敏度：3× 时准星的转动大约与设备转动相同，6× 时为两倍。</string>
@@ -376,6 +378,8 @@
     <string name="ingame_skip_auto_help">跳帧“自动”：游戏全速运行时不跳过任何画面；只有当它约半秒保持在每秒 30 帧以下时，两种跳帧才会帮忙（先是渲染器的；只有游戏两秒内保持在 24 以下时才用游戏自身的，并且比“激进”更温和），直到它再次全速运行两秒。</string>
     <string name="ingame_even_pacing">均匀帧节奏</string>
     <string name="ingame_even_pacing_help">均匀帧节奏：开（默认）在需要时稍微保留一帧，使每一帧在屏幕上停留同样长的时间（稳定 30 帧，以及高于 60 Hz 的屏幕上的 60 帧）。关：每帧准备好就立即显示，与旧版本相同：稍微更跟手，但不够均匀。</string>
+    <string name="ingame_hold_clocks">保持较高频率</string>
+    <string name="ingame_hold_clocks_help">保持较高频率：请求 Android 在游戏绘制时保持较高的处理器频率，使在两帧之间把频率降得过低的手机（见于 HyperOS）在繁重场景中更少卡顿。设备会更热、更耗电；设备过热时 Android 仍会降频。默认：关闭。</string>
     <string name="ingame_vk_bandwidth_help">仅限 Vulkan：在 Mali 和 Adreno 芯片上节省显存带宽；画面保持不变。</string>
     <string name="ingame_skip_or_smooth">跳帧与 60 帧互斥：开启其中一个会关闭另一个。</string>
     <string name="ingame_merge_help">将多个物体合并为一次图形驱动调用。可能对驱动较慢的手机（如 Mali GPU）有帮助；开启 60 帧时不起作用。</string>
@@ -431,6 +435,12 @@
     <string name="ingame_item_flash_grenade">闪光弹</string>
     <string name="ingame_item_incendiary">燃烧弹</string>
     <string name="ingame_item_hand_grenade">手榴弹</string>
+    <string name="ingame_side_health">生命</string>
+    <string name="ingame_item_first_aid_spray">急救喷雾</string>
+    <string name="ingame_cheat_pick_herb">草药</string>
+    <string name="ingame_item_green_herb">绿色草药</string>
+    <string name="ingame_item_red_herb">红色草药</string>
+    <string name="ingame_item_yellow_herb">黄色草药</string>
     <string name="ingame_cheat_case">手提箱 XL</string>
     <string name="ingame_cheat_money">+1,000,000 PTAS</string>
     <string name="ingame_cheat_stack">物品堆叠</string>
