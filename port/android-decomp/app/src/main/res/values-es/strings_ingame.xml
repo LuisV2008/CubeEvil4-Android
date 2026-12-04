@@ -25,6 +25,7 @@
     <string name="ingame_aim_sight_beam">Rayo láser</string>
     <string name="ingame_aim_sight_dot">Punto láser</string>
     <string name="ingame_aim_sight_cross">Retícula</string>
+    <string name="ingame_aim_sight_dyn">Retícula dinámica</string>
     <string name="ingame_aim_sight_help">Ayuda de puntería: el rayo láser del juego, solo su punto sobre el objetivo, una pequeña retícula donde va el disparo, o nada. Apuntar y fijar el objetivo no cambian.</string>
     <string name="ingame_postprocessing">Posprocesado</string>
     <string name="ingame_effects">Efectos</string>
