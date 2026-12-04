@@ -1118,6 +1118,17 @@ void re4ipc_set_extras(int mask)
     post(kSetExtras, mask, 0, 0);
 }
 
+// "Appearance": the laser's colour and the HUD's shift, to the core process, no reply
+void re4ipc_set_laser_rgb(int rgb)
+{
+    post(kSetLaserRgb, rgb, 0, 0);
+}
+
+void re4ipc_set_hud_move(int dx, int dy)
+{
+    post(kSetHudMove, dx, dy, 0);
+}
+
 void re4ipc_set_gentle_qte(int on)
 {
     post(kSetGentleQte, on ? 1 : 0, 0, 0);

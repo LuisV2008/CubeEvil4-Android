@@ -133,6 +133,8 @@ struct CoreApi {
   void (*setLeonJacket)(int){};   // optional (cores since 17.11.2026, 1.0): the cheat "Leon's jacket"
   void (*setNeckBreak)(int){};    // optional (cores since 1.2.2): the cheat "HUNK's neck break"
   void (*setExtras)(int){};       // optional: "Auto-pickup" and "Slow motion (head)"
+  void (*setLaserRgb)(int){};       // optional: "Appearance"
+  void (*setHudMove)(int, int){};   // optional: "Appearance"
   void (*mouseMenu)(float, float, int){};  // optional (cores since 1.1.0): the mouse in the game's menus
   void (*quickReload)(void){};    // optional (cores since 1.1.0): one reload without the aim
   int (*quickWeapon)(int, char *, int, int *){};  // optional (cores since 1.1.7): "Quick weapon switch"
@@ -501,6 +503,8 @@ void loadCore(JNIEnv *env) {
   api.setFirstPersonView = reinterpret_cast<void (*)(int, int)>(dlsym(api.main, "re4_core_set_first_person_view"));
   api.setNeckBreak = reinterpret_cast<void (*)(int)>(dlsym(api.main, "re4_core_set_neck_break"));
   api.setExtras = reinterpret_cast<void (*)(int)>(dlsym(api.main, "re4_core_set_extras"));
+  api.setLaserRgb = reinterpret_cast<void (*)(int)>(dlsym(api.main, "re4_core_set_laser_rgb"));
+  api.setHudMove = reinterpret_cast<void (*)(int, int)>(dlsym(api.main, "re4_core_set_hud_move"));
   api.mouseMenu = reinterpret_cast<void (*)(float, float, int)>(dlsym(api.main, "re4_core_mouse_menu"));
   api.quickReload = reinterpret_cast<void (*)(void)>(dlsym(api.main, "re4_core_quick_reload"));
   api.quickWeapon = reinterpret_cast<int (*)(int, char *, int, int *)>(dlsym(api.main, "re4_core_quick_weapon"));
@@ -1916,6 +1920,10 @@ bool minimapProgram() {
 // game's own gauge sits; owner's report 05.11.2026)
 // The minimap of this picture: its vertices and its place (false: none now); minimapDraw draws it with GLES, the
 // Vulkan renderer over its picture (GxRenderer::SetOverlay)
+// "Appearance": the map's shift from its place, in percent of the screen (x right, y up)
+std::atomic<int> gMapDx{0}, gMapDy{0};
+
+
 bool minimapBuild(int format, unsigned xh, bool wide, re4gx::GxOverlay *out) {
   if (!optMinimap.load() || minimap.failed || !api.roomOutline || !frame.valid || frame.step[0] != 3 ||
       (frame.screen & (RE4_CORE_SCREEN_SUB | RE4_CORE_SCREEN_EVENT | RE4_CORE_SCREEN_NOHUD)))
@@ -2013,7 +2021,9 @@ bool minimapBuild(int format, unsigned xh, bool wide, re4gx::GxOverlay *out) {
   // its square at the bottom left of the game's HUD, mirroring the gauge at the bottom right in every format
   re4mm::Rect hud, pic;
   re4mm::PictureRects(format, width, height, static_cast<int>(xh), &hud, &pic, wide);
-  const re4mm::Rect at = re4mm::Place(hud, re4mm::Shown(format, hud, pic));
+  re4mm::Rect at = re4mm::Place(hud, re4mm::Shown(format, hud, pic));
+  at.x = std::max(0, std::min(width - at.w, at.x + width * gMapDx.load() / 100));
+  at.y = std::max(0, std::min(height - at.h, at.y + height * gMapDy.load() / 100));
   const int size = at.w;
   out->verts = v;
   // the disc, the outline and the ring, the dots and their rings (1.1.6), the arrow on top
@@ -3646,6 +3656,8 @@ void useCoreProcess(const std::string &why) {
   api.setFirstPersonView = re4ipc_set_first_person_view;
   api.setNeckBreak = re4ipc_set_neck_break;
   api.setExtras = re4ipc_set_extras;
+  api.setLaserRgb = re4ipc_set_laser_rgb;
+  api.setHudMove = re4ipc_set_hud_move;
   api.mouseMenu = re4ipc_mouse_menu;
   api.quickReload = re4ipc_quick_reload;
   api.quickWeapon = re4ipc_quick_weapon;
@@ -4672,6 +4684,20 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setLeonJacke
 extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setNeckBreak(JNIEnv *, jclass, jboolean on) {
   if (api.setNeckBreak) api.setNeckBreak(on ? 1 : 0);
 }
+
+extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setLaserRgb(JNIEnv *, jclass, jint rgb) {
+  if (api.setLaserRgb) api.setLaserRgb(rgb);
+}
+
+extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setHudMove(JNIEnv *, jclass, jint dx, jint dy) {
+  if (api.setHudMove) api.setHudMove(dx, dy);
+}
+
+extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setMinimapMove(JNIEnv *, jclass, jint dx, jint dy) {
+  gMapDx.store(dx);
+  gMapDy.store(dy);
+}
+
 
 extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setExtras(JNIEnv *, jclass, jint mask) {
   if (api.setExtras) api.setExtras(mask);

@@ -40,6 +40,7 @@ extern "C" void re4_hud_quads_end(void);
 namespace {
 
 volatile int gColour = -1;  // -1 not read yet; 0 default (red), 1 blue, 2 green, 3 yellow
+volatile int gCustom = -1;  // "Appearance" (1.2.4 villageNight4): 0xRRGGBB of the own colour, -1 none
 volatile int gMode = -1;    // -1 not read yet; 0 laser beam (the game's), 1 laser dot, 2 crosshair, 3 off
 
 enum { kBeam = 0, kDot = 1, kCross = 2, kOff = 3 };
@@ -134,6 +135,13 @@ unsigned gLogged;
 
 extern "C" {
 
+// "Appearance": the laser's own colour 0xRRGGBB, or -1 for the chosen preset (any thread)
+void re4_core_set_laser_rgb(int rgb)
+{
+    gCustom = rgb < 0 ? -1 : (rgb & 0xFFFFFF);
+}
+
+
 // The colour in bits 0..3, the aim sight in bits 4..7 (1.2.3; 0 the laser beam, as an app before 1.2.3 sends it)
 void re4_core_set_laser_colour(int c)
 {
@@ -204,7 +212,8 @@ void re4_aim_sight_frame(void)
     c->y = y;
     c->vw = vw;
     c->vh = vh;
-    const u8* rgb = kCrossColour[colour()];
+    u8 own[3] = {(u8) (gCustom >> 16), (u8) (gCustom >> 8), (u8) gCustom};
+    const u8* rgb = gCustom >= 0 ? own : kCrossColour[colour()];
     c->r = rgb[0];
     c->g = rgb[1];
     c->b = rgb[2];
@@ -223,9 +232,20 @@ void re4_laser_tint(cEsp* esp, int dot)
         gBeamCount++;
     }
     const int c = colour();
-    if (!esp || c == 0)
+    const int cu = gCustom;
+    if (!esp || (c == 0 && cu < 0))
         return;
-    const float* t = kTint[c];
+    float own[3] = {1.0f, 0.0f, 0.0f};
+    if (cu >= 0) {
+        own[0] = (float) ((cu >> 16) & 255);
+        own[1] = (float) ((cu >> 8) & 255);
+        own[2] = (float) (cu & 255);
+        const float mx = own[0] > own[1] ? (own[0] > own[2] ? own[0] : own[2]) : (own[1] > own[2] ? own[1] : own[2]);
+        for (int i = 0; i < 3; i++) {
+            own[i] = mx > 0.0f ? own[i] / mx : 0.0f;
+        }
+    }
+    const float* t = cu >= 0 ? own : kTint[c];
     if (gLogged < 2) {
         gLogged++;
         re4_log("laser sight: %s (est 0x%x, type %u) colour %.0f %.0f %.0f %.0f, change %.1f %.1f %.1f, start %u %u %u",

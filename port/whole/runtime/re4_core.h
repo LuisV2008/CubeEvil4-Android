@@ -414,6 +414,9 @@ void re4_core_set_leon_jacket(int on);
 void re4_core_set_neck_break(int on);
 /* "Auto-pickup" (bit 1) and "Slow motion (head)" (bit 2); runtime/aim_options.cpp, patch 0901; any thread */
 void re4_core_set_extras(int mask);
+/* "Appearance": the laser's own colour (0xRRGGBB, -1 none) and the HUD's shift; runtime/laser_colour.cpp, aim_options.cpp; any thread */
+void re4_core_set_laser_rgb(int rgb);
+void re4_core_set_hud_move(int dx, int dy);
 /* The mouse wheel (cores since 12.11.2026, 0.99.12; runtime/wheel_zoom.cpp): `notches` up (positive, zooms in) or
  * down, an eighth of the zoom each, handed to the game as a short push of the C stick while the scope or the
  * binoculars are up; dropped anywhere else. Any thread. */

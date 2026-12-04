@@ -83,6 +83,8 @@ void re4ipc_set_leon_jacket(int on);
 void re4ipc_set_first_person_view(int height, int forward);
 void re4ipc_set_neck_break(int on);  // 1.2.2
 void re4ipc_set_extras(int mask);
+void re4ipc_set_laser_rgb(int rgb);
+void re4ipc_set_hud_move(int dx, int dy);
 void re4ipc_zoom(int notches);
 void re4ipc_set_enemy_random(int seed);
 void re4ipc_set_more_enemies(int seed);  // 1.1.0

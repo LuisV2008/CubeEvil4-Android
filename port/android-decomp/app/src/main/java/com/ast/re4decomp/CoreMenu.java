@@ -2572,6 +2572,8 @@ final class CoreMenu extends Dialog {
         on -> host.autoPickupChanged(on));
     toggle(extras, R.string.ingame_head_slowmo, game.getBoolean(CoreActivity.HEAD_SLOWMO, false),
         on -> host.slowmoChanged(on));
+    MenuLayout.Buttons looks = cheatRow(advanced);
+    cellAction(looks, s(R.string.ingame_appearance), v -> new AppearanceDialog(getContext(), game).show());
     // "Neck break (HUNK)" beside it (1.2.2, GitHub issue 401, the project owner: "noch in 1.2.2"): Leon finishes a
     // staggered Ganado as HUNK does in The Mercenaries; off by default
     toggle(survival, R.string.ingame_cheat_neck_break, game.getBoolean(CoreActivity.NECK_BREAK, false),
@@ -2585,6 +2587,7 @@ final class CoreMenu extends Dialog {
     help(R.string.ingame_survival_help);
     help(R.string.ingame_auto_pickup_help);
     help(R.string.ingame_head_slowmo_help);
+    help(R.string.ingame_appearance_help);
     help(R.string.ingame_cheat_neck_break_help);
     help(R.string.ingame_cheats_help);
     playerCharacter();

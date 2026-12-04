@@ -779,6 +779,7 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
       CoreBridge.setBloody(bloody);
       CoreBridge.setFirstPerson(getSharedPreferences(GAME_PREFS, MODE_PRIVATE).getBoolean(FIRSTPERSON, false));
       CoreBridge.setSurvival(getSharedPreferences(GAME_PREFS, MODE_PRIVATE).getBoolean(MERC_SURVIVAL, false));
+      AppearanceDialog.applyAll(getSharedPreferences(GAME_PREFS, MODE_PRIVATE));
       CoreBridge.setExtras(extrasMask(getSharedPreferences(GAME_PREFS, MODE_PRIVATE)));
       CoreBridge.setFirstPersonView(getSharedPreferences(INPUT_PREFS, MODE_PRIVATE).getInt(FP_HEIGHT, 1700), getSharedPreferences(INPUT_PREFS, MODE_PRIVATE).getInt(FP_FORWARD, 250) + 1000 * getSharedPreferences(INPUT_PREFS, MODE_PRIVATE).getInt(FP_HIDE, 0));
       // the cheat "Neck break (HUNK)" (1.2.2; a test script's RE4_NECK_BREAK wins)

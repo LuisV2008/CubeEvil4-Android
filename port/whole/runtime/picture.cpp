@@ -228,7 +228,7 @@ extern "C" int re4_hud_corner_rows(int* top, int* bottom)
 
 // game/id_sys.cpp (patch 0215): the screen matrix a unit is drawn with; IDSystem::m_scrn_mat, for the life gauge's
 // units moved into the corner (see above).
-extern "C" float (*re4_hud_scrn(const void* unit))[4]
+static float (*hudScrnBase(const void* unit))[4]
 {
     static Mtx moved;
     const ID_UNIT* u = (const ID_UNIT*) unit;
@@ -269,6 +269,39 @@ extern "C" float (*re4_hud_scrn(const void* unit))[4]
     moved[1][3] += ty - ay;
     return moved;
 }
+
+// "Appearance" (villageNight4): the shift of the whole cockpit (action button, life gauge with the ammo, gauge, count
+// down) in the game's units (one a pixel of 480 lines; +x right, +y up), on top of where the game or the corner puts it
+static int gHudDx, gHudDy;
+
+extern "C" void re4_core_set_hud_move(int dx, int dy)
+{
+    __atomic_store_n(&gHudDx, dx < -400 ? -400 : dx > 400 ? 400 : dx, __ATOMIC_RELAXED);
+    __atomic_store_n(&gHudDy, dy < -300 ? -300 : dy > 300 ? 300 : dy, __ATOMIC_RELAXED);
+}
+
+extern "C" float (*re4_hud_scrn(const void* unit))[4]
+{
+    static Mtx shifted;
+    float (*base)[4] = hudScrnBase(unit);
+    const ID_UNIT* u = (const ID_UNIT*) unit;
+    const int dx = __atomic_load_n(&gHudDx, __ATOMIC_RELAXED), dy = __atomic_load_n(&gHudDy, __ATOMIC_RELAXED);
+    if (!u || (dx == 0 && dy == 0)) {
+        return base;
+    }
+    const ID_UNIT* root = u;
+    for (int depth = 0; root->pParent && depth < 16; depth++) {
+        root = root->pParent;
+    }
+    if (root->classNo < IDC_ACT_BUTTON || root->classNo > IDC_COUNT_DOWN) {
+        return base;
+    }
+    memcpy(shifted, base, sizeof(shifted));
+    shifted[0][3] += (float) dx;
+    shifted[1][3] += (float) dy;
+    return shifted;
+}
+
 
 // (1.1.7, runtime/quick_weapon.cpp) the ring's box as last drawn: left across the picture x 10000, lowest row of
 // the 448 x 10; 0 (both -1) without a layout from the app

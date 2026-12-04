@@ -455,6 +455,9 @@ public final class CoreBridge {
    *  own kick and suplex. */
   public static native void setNeckBreak(boolean on);
   public static native void setExtras(int mask);
+  public static native void setLaserRgb(int rgb);
+  public static native void setHudMove(int dx, int dy);
+  public static native void setMinimapMove(int dx, int dy);
   /**
    * A tap on the picture at (x, y) pixels of the surface (CoreActivity): the core uses it in the
    * game's sub screens (runtime/menu_touch.cpp: tabs, the attache case, its command menu); cores
