@@ -373,7 +373,12 @@
     <string name="ingame_colour_warm">Película cálida</string>
     <string name="ingame_colour_horror">Survival horror</string>
     <string name="ingame_colour_strength">Intensidad</string>
-    <string name="ingame_colour_help">Película cálida realza los marrones y dorados; Survival horror apaga los colores y endurece el contraste. Intensidad indica cuánto.</string>
+    <string name="ingame_colour_help">Película cálida realza los marrones y dorados; Survival horror apaga los colores y endurece el contraste; Sepia, Blanco y negro (con borde oscuro), Azul frío (noche, como RE2), Visión nocturna (verde, con borde oscuro) y Vívido cambian todo el aspecto. Intensidad indica cuánto.</string>
+    <string name="ingame_colour_sepia">Sepia</string>
+    <string name="ingame_colour_noir">Blanco y negro</string>
+    <string name="ingame_colour_cold">Azul frío</string>
+    <string name="ingame_colour_night">Visión nocturna</string>
+    <string name="ingame_colour_vivid">Vívido</string>
     <string name="ingame_skip_normal_help">Salto de fotogramas Normal: si el chip gráfico se retrasa, se omite una imagen ya hecha para que el juego mantenga su velocidad normal.</string>
     <string name="ingame_skip_aggressive_help">Salto de fotogramas Agresivo: el propio juego omite como mucho una de cada dos imágenes cuando se retrasa; mucho más rápido en móviles con un procesador lento.</string>
     <string name="ingame_skip_auto">Auto</string>

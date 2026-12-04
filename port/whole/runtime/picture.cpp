@@ -293,7 +293,13 @@ extern "C" float (*re4_hud_scrn(const void* unit))[4]
     for (int depth = 0; root->pParent && depth < 16; depth++) {
         root = root->pParent;
     }
-    if (root->classNo < IDC_ACT_BUTTON || root->classNo > IDC_COUNT_DOWN) {
+    // the life gauge, the gauge and the count down; not the action button (its words are not units: they stay), and not
+    // the parts the game keeps outside the screen (the colour templates of the life gauge): they would come into view
+    if (root->classNo < IDC_LIFE_METER || root->classNo > IDC_COUNT_DOWN) {
+        return base;
+    }
+    const float px = base[0][3] + u->mat[0][3], py = base[1][3] + u->mat[1][3];
+    if (py < -250.0f || py > 250.0f || px < -450.0f || px > 450.0f) {
         return base;
     }
     memcpy(shifted, base, sizeof(shifted));

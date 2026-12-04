@@ -387,7 +387,12 @@
     <string name="ingame_colour_warm">Warm film</string>
     <string name="ingame_colour_horror">Survival horror</string>
     <string name="ingame_colour_strength">Strength</string>
-    <string name="ingame_colour_help">Warm film brings out the browns and golds; Survival horror pales the colours and hardens the contrast. Strength sets how much.</string>
+    <string name="ingame_colour_help">Warm film brings out the browns and golds; Survival horror pales the colours and hardens the contrast; Sepia, Black and white (with a dark edge), Cold blue (night, like RE2), Night vision (green, with a dark edge) and Vivid change the whole look. Strength sets how much.</string>
+    <string name="ingame_colour_sepia">Sepia</string>
+    <string name="ingame_colour_noir">Black and white</string>
+    <string name="ingame_colour_cold">Cold blue</string>
+    <string name="ingame_colour_night">Night vision</string>
+    <string name="ingame_colour_vivid">Vivid</string>
     <string name="ingame_skip_normal_help">Frame skip Normal: while the graphics chip lags, a finished picture is left out so the game keeps its normal speed.</string>
     <string name="ingame_skip_aggressive_help">Frame skip Aggressive: the game itself leaves out up to every second picture while it falls behind; much faster on phones with a slow processor.</string>
     <string name="ingame_skip_auto">Auto</string>
