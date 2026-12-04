@@ -1,0 +1,35 @@
+--- a/src/game/em_sub.cpp
++++ b/src/game/em_sub.cpp
+@@ -3035,6 +3035,8 @@
+ 
+ // Drop the enemy's item (setItem) at its position, once: flagged items go through the system item
+ // table, item 0 rolls a random drop.
++extern "C" void re4_drop_ammo(int* id, int* num); /* port (patch 0902): runtime/aim_options.cpp, "Enemy ammo" */
++
+ void EmSetDropItem(cEm* pEm)
+ {
+     Vec rot;
+@@ -3063,6 +3065,7 @@
+             pEm->Item_id = id;
+             pEm->Item_num = num;
+         }
++        { int rid = pEm->Item_id, rnum = pEm->Item_num; re4_drop_ammo(&rid, &rnum); pEm->Item_id = (u16) rid; pEm->Item_num = (u16) rnum; } /* port (patch 0902) */
+         if (TrolleyItemSetCk(&pEm->pos, pEm->Item_id, pEm->Item_num)) {
+             return;
+         }
+@@ -3098,6 +3101,7 @@
+         pEm->Item_id = id;
+         pEm->Item_num = num;
+     }
++    { int rid = pEm->Item_id, rnum = pEm->Item_num; re4_drop_ammo(&rid, &rnum); pEm->Item_id = (u16) rid; pEm->Item_num = (u16) rnum; } /* port (patch 0902) */
+     SceAtReserveItemAt(pEm, &pEm->pos, pEm->Item_id, pEm->Item_num, (s8) pEm->itemFlag, -1);
+ }
+ 
+@@ -3110,6 +3114,7 @@
+     if (RandomItemCk(pEm->id, &id, &num, 0) != 1) {
+         return;
+     }
++    re4_drop_ammo(&id, &num); /* port (patch 0902) */
+     if (TrolleyItemSetCk(&pEm->pos, id, num)) {
+         return;
+     }

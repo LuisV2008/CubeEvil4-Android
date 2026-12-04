@@ -30,6 +30,7 @@
 #include "types.h"
 #include "global.h"
 #include "main.h"
+#include "item.h"
 
 #include <atomic>
 #include <cstdlib>
@@ -258,6 +259,73 @@ void re4_extras_frame(void)
             StaFlagOff(pG, STA_SLOW);
         }
     }
+}
+
+// "Enemy ammo" (patch 0902, em_sub.cpp: the three places that make an enemy's drop): the ammo an enemy drops is
+// another kind. Mode 0 as the game, 1 the ammo of the weapon in the hand, 2 the ammo of a weapon Leon has (by chance),
+// 3 one kind (gAmmoType: the ammo of weapon kAmmoRep[type]). The count keeps its share of the stack: n * max(new) / max(old).
+static std::atomic<int> gAmmoMode(0), gAmmoType(0);
+static const u16 kAmmoRep[8] = {0x23, 0x2C, 0x2E, 0x29, 0x30, 0x36, 0x34, 0x37};  // handgun, shotgun, rifle, magnum, TMP, bowgun, Chicago, Handcannon
+static unsigned gAmmoRnd = 2463534242u;
+void re4_core_set_ammo_drop(int mode, int type)
+{
+    gAmmoMode.store(mode < 0 || mode > 3 ? 0 : mode);
+    gAmmoType.store(type < 0 || type > 7 ? 0 : type);
+}
+static int ammoOfWeapon(int weaponId, int bulletType)
+{
+    if (weaponId < 0 || weaponId > 0xFE || itemType((ITEM_ID) weaponId) != 1) {
+        return -1;
+    }
+    const int b = WeaponId2BulletId((ITEM_ID) weaponId, bulletType);
+    return b >= 0 && b <= 0xFE && itemType((ITEM_ID) b) == 2 ? b : -1;
+}
+extern "C" void re4_drop_ammo(int* id, int* num)
+{
+    const int mode = gAmmoMode.load(std::memory_order_relaxed);
+    if (mode <= 0 || !id || !num || *id < 0 || *id > 0xFE || itemType((ITEM_ID) *id) != 2) {
+        return;
+    }
+    int pick = -1;
+    if (mode == 1) {
+        cItem* w = ItemMgr.weapon();
+        pick = ammoOfWeapon(ItemMgr.weaponId(), w ? w->getBulletType() : 0);
+    } else if (mode == 2) {
+        int found[24], n = 0;
+        for (int wid = 0; wid <= 0xFE && n < 24; wid++) {
+            if (itemType((ITEM_ID) wid) != 1) {
+                continue;
+            }
+            cItem* p = ItemMgr.search((u16) wid);
+            if (!p) {
+                continue;
+            }
+            const int b = ammoOfWeapon(wid, p->getBulletType());
+            bool dup = false;
+            for (int i = 0; i < n; i++) {
+                dup = dup || found[i] == b;
+            }
+            if (b >= 0 && !dup) {
+                found[n++] = b;
+            }
+        }
+        if (n > 0) {
+            gAmmoRnd ^= gAmmoRnd << 13;
+            gAmmoRnd ^= gAmmoRnd >> 17;
+            gAmmoRnd ^= gAmmoRnd << 5;
+            pick = found[gAmmoRnd % (unsigned) n];
+        }
+    } else {
+        pick = ammoOfWeapon(kAmmoRep[gAmmoType.load(std::memory_order_relaxed)], 0);
+    }
+    if (pick < 0 || pick == *id) {
+        return;
+    }
+    const long maxOld = itemMaxNum((ITEM_ID) *id), maxNew = itemMaxNum((ITEM_ID) pick);
+    long n = maxOld > 0 ? ((long) *num * maxNew + maxOld / 2) / maxOld : (long) *num;
+    n = n < 1 ? 1 : (n > maxNew && maxNew > 0 ? maxNew : n);
+    *id = pick;
+    *num = (int) n;
 }
 
 void re4_aim_set(int bits)

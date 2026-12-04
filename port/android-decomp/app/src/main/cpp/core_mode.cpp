@@ -133,6 +133,7 @@ struct CoreApi {
   void (*setLeonJacket)(int){};   // optional (cores since 17.11.2026, 1.0): the cheat "Leon's jacket"
   void (*setNeckBreak)(int){};    // optional (cores since 1.2.2): the cheat "HUNK's neck break"
   void (*setExtras)(int){};       // optional: "Auto-pickup" and "Slow motion (head)"
+  void (*setAmmoDrop)(int, int){};  // optional: "Enemy ammo"
   void (*setLaserRgb)(int){};       // optional: "Appearance"
   void (*setHudMove)(int, int){};   // optional: "Appearance"
   void (*mouseMenu)(float, float, int){};  // optional (cores since 1.1.0): the mouse in the game's menus
@@ -503,6 +504,7 @@ void loadCore(JNIEnv *env) {
   api.setFirstPersonView = reinterpret_cast<void (*)(int, int)>(dlsym(api.main, "re4_core_set_first_person_view"));
   api.setNeckBreak = reinterpret_cast<void (*)(int)>(dlsym(api.main, "re4_core_set_neck_break"));
   api.setExtras = reinterpret_cast<void (*)(int)>(dlsym(api.main, "re4_core_set_extras"));
+  api.setAmmoDrop = reinterpret_cast<void (*)(int, int)>(dlsym(api.main, "re4_core_set_ammo_drop"));
   api.setLaserRgb = reinterpret_cast<void (*)(int)>(dlsym(api.main, "re4_core_set_laser_rgb"));
   api.setHudMove = reinterpret_cast<void (*)(int, int)>(dlsym(api.main, "re4_core_set_hud_move"));
   api.mouseMenu = reinterpret_cast<void (*)(float, float, int)>(dlsym(api.main, "re4_core_mouse_menu"));
@@ -3656,6 +3658,7 @@ void useCoreProcess(const std::string &why) {
   api.setFirstPersonView = re4ipc_set_first_person_view;
   api.setNeckBreak = re4ipc_set_neck_break;
   api.setExtras = re4ipc_set_extras;
+  api.setAmmoDrop = re4ipc_set_ammo_drop;
   api.setLaserRgb = re4ipc_set_laser_rgb;
   api.setHudMove = re4ipc_set_hud_move;
   api.mouseMenu = re4ipc_mouse_menu;
@@ -4698,6 +4701,10 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setMinimapMo
   gMapDy.store(dy);
 }
 
+
+extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setAmmoDrop(JNIEnv *, jclass, jint mode, jint type) {
+  if (api.setAmmoDrop) api.setAmmoDrop(mode, type);
+}
 
 extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setExtras(JNIEnv *, jclass, jint mask) {
   if (api.setExtras) api.setExtras(mask);

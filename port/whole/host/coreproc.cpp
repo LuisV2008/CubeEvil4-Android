@@ -135,6 +135,7 @@ struct Core {
     void (*setLeonJacket)(int);   // optional (cores since 17.11.2026, 1.0): the cheat "Leon's jacket"
     void (*setNeckBreak)(int);    // optional (cores since 1.2.2): the cheat "HUNK's neck break"
     void (*setExtras)(int);       // optional: "Auto-pickup" and "Slow motion (head)"
+    void (*setAmmoDrop)(int, int);  // optional: "Enemy ammo"
     void (*setLaserRgb)(int);       // optional: "Appearance"
     void (*setHudMove)(int, int);   // optional: "Appearance"
     void (*mouseMenu)(float, float, int);  // optional (cores since 1.1.0): the mouse in the game's menus
@@ -829,6 +830,7 @@ bool loadCore(std::string& problem)
     bind(core.setFirstPersonView, "re4_core_set_first_person_view", false);
     bind(core.setNeckBreak, "re4_core_set_neck_break", false);
     bind(core.setExtras, "re4_core_set_extras", false);
+    bind(core.setAmmoDrop, "re4_core_set_ammo_drop", false);
     bind(core.setLaserRgb, "re4_core_set_laser_rgb", false);
     bind(core.setHudMove, "re4_core_set_hud_move", false);
     bind(core.mouseMenu, "re4_core_mouse_menu", false);
@@ -1049,6 +1051,9 @@ void serve()
             break;
         case kSetExtras:
             if (core.setExtras) core.setExtras(h.a);
+            break;
+        case kSetAmmoDrop:
+            if (core.setAmmoDrop) core.setAmmoDrop(h.a, h.b);
             break;
         case kSetLaserRgb:
             if (core.setLaserRgb) core.setLaserRgb(h.a);

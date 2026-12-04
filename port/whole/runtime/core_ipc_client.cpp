@@ -1118,6 +1118,12 @@ void re4ipc_set_extras(int mask)
     post(kSetExtras, mask, 0, 0);
 }
 
+// "Enemy ammo": to the core process, no reply
+void re4ipc_set_ammo_drop(int mode, int type)
+{
+    post(kSetAmmoDrop, mode, type, 0);
+}
+
 // "Appearance": the laser's colour and the HUD's shift, to the core process, no reply
 void re4ipc_set_laser_rgb(int rgb)
 {

@@ -2574,6 +2574,20 @@ final class CoreMenu extends Dialog {
         on -> host.autoPickupChanged(on));
     toggle(extras, R.string.ingame_head_slowmo, game.getBoolean(CoreActivity.HEAD_SLOWMO, false),
         on -> host.slowmoChanged(on));
+    MenuLayout.Buttons ammoRow = cheatRow(advanced);
+    final int[] ammoModes = {R.string.ingame_ammo_normal, R.string.ingame_ammo_equipped, R.string.ingame_ammo_owned,
+        R.string.ingame_ammo_fixed};
+    final int[] ammoKinds = {R.string.ingame_ammo_pistol, R.string.ingame_ammo_shotgun, R.string.ingame_ammo_rifle,
+        R.string.ingame_ammo_magnum, R.string.ingame_ammo_tmp, R.string.ingame_ammo_bowgun,
+        R.string.ingame_ammo_chicago, R.string.ingame_ammo_requiem};
+    selector(ammoRow, R.string.ingame_ammo_drop, texts(ammoModes), game.getInt("ammoMode", 0), 0, next -> {
+      game.edit().putInt("ammoMode", next).apply();
+      CoreBridge.setAmmoDrop(next, game.getInt("ammoType", 0));
+    });
+    selector(ammoRow, R.string.ingame_ammo_kind, texts(ammoKinds), game.getInt("ammoType", 0), 0, next -> {
+      game.edit().putInt("ammoType", next).apply();
+      CoreBridge.setAmmoDrop(game.getInt("ammoMode", 0), next);
+    });
     MenuLayout.Buttons looks = cheatRow(advanced);
     cellAction(looks, s(R.string.ingame_appearance), v -> new AppearanceDialog(getContext(), game).show());
     // "Neck break (HUNK)" beside it (1.2.2, GitHub issue 401, the project owner: "noch in 1.2.2"): Leon finishes a
@@ -2589,6 +2603,7 @@ final class CoreMenu extends Dialog {
     help(R.string.ingame_survival_help);
     help(R.string.ingame_auto_pickup_help);
     help(R.string.ingame_head_slowmo_help);
+    help(R.string.ingame_ammo_help);
     help(R.string.ingame_appearance_help);
     help(R.string.ingame_cheat_neck_break_help);
     help(R.string.ingame_cheats_help);

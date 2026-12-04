@@ -455,6 +455,7 @@ public final class CoreBridge {
    *  own kick and suplex. */
   public static native void setNeckBreak(boolean on);
   public static native void setExtras(int mask);
+  public static native void setAmmoDrop(int mode, int type);
   public static native void setLaserRgb(int rgb);
   public static native void setHudMove(int dx, int dy);
   public static native void setMinimapMove(int dx, int dy);
