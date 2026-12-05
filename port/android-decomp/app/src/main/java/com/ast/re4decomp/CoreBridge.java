@@ -458,6 +458,7 @@ public final class CoreBridge {
   public static native void setAmmoDrop(int mode, int type);
   public static native void setLaserRgb(int rgb);
   public static native void setHudMove(int dx, int dy);
+  public static native void setReqHud(int on);
   public static native void setMinimapMove(int dx, int dy);
   /**
    * A tap on the picture at (x, y) pixels of the surface (CoreActivity): the core uses it in the

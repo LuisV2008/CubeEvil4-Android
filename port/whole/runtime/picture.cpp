@@ -272,12 +272,28 @@ static float (*hudScrnBase(const void* unit))[4]
 
 // "Appearance" (villageNight4): the shift of the whole cockpit (action button, life gauge with the ammo, gauge, count
 // down) in the game's units (one a pixel of 480 lines; +x right, +y up), on top of where the game or the corner puts it
-static int gHudDx, gHudDy;
+static int gHudDx, gHudDy, gReqHud;
 
 extern "C" void re4_core_set_hud_move(int dx, int dy)
 {
     __atomic_store_n(&gHudDx, dx < -400 ? -400 : dx > 400 ? 400 : dx, __ATOMIC_RELAXED);
     __atomic_store_n(&gHudDy, dy < -300 ? -300 : dy > 300 ? 300 : dy, __ATOMIC_RELAXED);
+}
+
+extern "C" void re4_core_set_req_hud(int on)
+{
+    __atomic_store_n(&gReqHud, on ? 1 : 0, __ATOMIC_RELAXED);
+}
+
+extern "C" int re4_req_hud_on(void)
+{
+    return __atomic_load_n(&gReqHud, __ATOMIC_RELAXED);
+}
+
+extern "C" void re4_hud_offset_get(int* dx, int* dy)
+{
+    *dx = __atomic_load_n(&gHudDx, __ATOMIC_RELAXED);
+    *dy = __atomic_load_n(&gHudDy, __ATOMIC_RELAXED);
 }
 
 extern "C" float (*re4_hud_scrn(const void* unit))[4]
@@ -286,12 +302,22 @@ extern "C" float (*re4_hud_scrn(const void* unit))[4]
     float (*base)[4] = hudScrnBase(unit);
     const ID_UNIT* u = (const ID_UNIT*) unit;
     const int dx = __atomic_load_n(&gHudDx, __ATOMIC_RELAXED), dy = __atomic_load_n(&gHudDy, __ATOMIC_RELAXED);
-    if (!u || (dx == 0 && dy == 0)) {
+    if (!u) {
         return base;
     }
     const ID_UNIT* root = u;
     for (int depth = 0; root->pParent && depth < 16; depth++) {
         root = root->pParent;
+    }
+    // "Requiem HUD": the game's ring and ammo (the life meter's units) are drawn off the screen; runtime/health_bars.cpp
+    // draws the new ones
+    if (__atomic_load_n(&gReqHud, __ATOMIC_RELAXED) && root->classNo == IDC_LIFE_METER) {
+        memcpy(shifted, base, sizeof(shifted));
+        shifted[0][3] += 6000.0f;
+        return shifted;
+    }
+    if (dx == 0 && dy == 0) {
+        return base;
     }
     // the life gauge, the gauge and the count down; not the action button (its words are not units: they stay), and not
     // the parts the game keeps outside the screen (the colour templates of the life gauge): they would come into view

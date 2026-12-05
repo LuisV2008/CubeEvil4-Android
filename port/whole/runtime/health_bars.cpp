@@ -37,6 +37,7 @@
 #include "types.h"
 #include "global.h"
 #include "main.h"
+#include "item.h"
 #include "player.h"
 #include "em.h"
 #include "camera.h"
@@ -390,7 +391,7 @@ void quad(f32 x0, f32 y0, f32 x1, f32 y1, u8 r, u8 g, u8 b, u8 a)
 
 // (1.2.3) The HUD's flat quads as the bars draw them, also the aim sight's crosshair (laser_colour.cpp): begin with the
 // viewport's size and the number of quads, the quads (re4_hud_quad), end
-extern "C" void re4_hud_quads_begin(f32 vw, f32 vh, int quads)
+static void hudState(f32 vw, f32 vh)
 {
     // as the game's Draw_tile (dbmodule.cpp Render_tile), with blending and without the depth test; the values are
     // the GX enums (the game's gx.h takes them as numbers)
@@ -421,6 +422,11 @@ extern "C" void re4_hud_quads_begin(f32 vw, f32 vh, int quads)
     GXSetVtxDesc(0xB, 1);                         // GX_VA_CLR0, GX_DIRECT
     GXSetVtxAttrFmt(0, 9, 0, 4, 0);               // GX_POS_XY, GX_F32
     GXSetVtxAttrFmt(0, 0xB, 1, 5, 0);             // GX_CLR_RGBA, GX_RGBA8
+}
+
+extern "C" void re4_hud_quads_begin(f32 vw, f32 vh, int quads)
+{
+    hudState(vw, vh);
     GXBegin(0x80, 0, (u16) (quads * 4));  // GX_QUADS
 }
 
@@ -947,12 +953,194 @@ bool re4_hb_enemy(const cEm* e)
     return listed(e->id) && !traderForm(e);
 }
 
+// ---- "Requiem HUD" (villageNight4): the life ring and the ammo of RE9 Requiem, drawn in place of the game's own ----
+// picture.cpp hides the game's life meter (its units are drawn off the screen) while it is on; this draws a thin ring
+// (cyan with full life, amber, then a pulsing red), the loaded rounds with the rounds left beside it, and a thin bar
+// for Ashley. Flat shapes in the HUD's table 0x13, as the bars and the crosshair; the units are the viewport's.
+extern "C" int re4_req_hud_on(void);                   // picture.cpp
+extern "C" void re4_hud_offset_get(int* dx, int* dy);  // picture.cpp
+
+namespace {
+
+struct ReqHud {
+    f32 vw, vh, cx, cy;
+    f32 life;     // 0..1
+    f32 ashley;   // 0..1, -1 when she is not with Leon
+    int loaded;   // the rounds in the weapon, -1 none to show
+    int reserve;  // the rounds left in the case, -1 none to show
+    unsigned frame;
+};
+
+f32 mixf(f32 a, f32 b, f32 t)
+{
+    return a + (b - a) * t;
+}
+
+void reqVertex(f32 x, f32 y, u8 r, u8 g, u8 b, u8 a)
+{
+    re4_gx_put_f32(x);
+    re4_gx_put_f32(y);
+    GXColor4u8(r, g, b, a);
+}
+
+// A ring or an arc as a triangle strip: from angle a0 to a1 (degrees, 0 at the top, clockwise), between the radii
+// r0 and r1 (r0 = 0: a disc)
+void reqArc(const ReqHud* h, f32 a0, f32 a1, f32 r0, f32 r1, u8 r, u8 g, u8 b, u8 a)
+{
+    int n = (int) ((a1 - a0) / 6.0f + 0.999f);
+    n = n < 1 ? 1 : (n > 70 ? 70 : n);
+    hudState(h->vw, h->vh);
+    GXBegin(0x98, 0, (u16) (2 * (n + 1)));  // GX_TRIANGLESTRIP
+    for (int i = 0; i <= n; i++) {
+        const f32 ang = (a0 + (a1 - a0) * (f32) i / (f32) n) * 0.017453292f;
+        const f32 s = sinf(ang), c = cosf(ang);
+        reqVertex(h->cx + s * r0, h->cy - c * r0, r, g, b, a);
+        reqVertex(h->cx + s * r1, h->cy - c * r1, r, g, b, a);
+    }
+    LightMgr.setFog();
+}
+
+// seven segments a b c d e f g (bits 0..6) of the digits 0..9
+const u8 kSeg[10] = {0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F};
+
+int segs(int n)
+{
+    int total = 0;
+    do {
+        for (u8 m = kSeg[n % 10]; m; m >>= 1) {
+            total += m & 1;
+        }
+        n /= 10;
+    } while (n > 0);
+    return total;
+}
+
+// the number n at x, y (its top left), digits w wide, hh high, t thick, one every pitch
+void reqNumber(f32 x, f32 y, f32 w, f32 hh, f32 t, f32 pitch, int n)
+{
+    int d[4], count = 0;
+    do {
+        d[count++] = n % 10;
+        n /= 10;
+    } while (n > 0 && count < 4);
+    const f32 m = hh * 0.5f, ht = t * 0.5f;
+    for (int i = count - 1; i >= 0; i--) {
+        const f32 x0 = x + (f32) (count - 1 - i) * pitch, x1 = x0 + w;
+        const u8 mask = kSeg[d[i]];
+        const f32 r[7][4] = {{x0, y, x1, y + t},               {x1 - t, y, x1, y + m + ht},
+                             {x1 - t, y + m - ht, x1, y + hh}, {x0, y + hh - t, x1, y + hh},
+                             {x0, y + m - ht, x0 + t, y + hh}, {x0, y, x0 + t, y + m + ht},
+                             {x0, y + m - ht, x1, y + m + ht}};
+        for (int s = 0; s < 7; s++) {
+            if (mask & (1 << s)) {
+                quad(r[s][0], r[s][1], r[s][2], r[s][3], 240, 244, 245, 255);
+            }
+        }
+    }
+}
+
+void drawReq(void* data)
+{
+    const ReqHud* h = (const ReqHud*) data;
+    if (!h) {
+        return;
+    }
+    const f32 L = h->life;
+    u8 r, g, b, a = 235;
+    if (L > 0.5f) {
+        const f32 t = (1.0f - L) / 0.5f;
+        r = (u8) mixf(70, 240, t), g = (u8) mixf(235, 200, t), b = (u8) mixf(215, 50, t);
+    } else if (L > 0.25f) {
+        const f32 t = (0.5f - L) / 0.25f;
+        r = (u8) mixf(240, 235, t), g = (u8) mixf(200, 45, t), b = (u8) mixf(50, 40, t);
+    } else {
+        r = 235, g = 45, b = 40;
+        a = (u8) (170.0f + 85.0f * sinf((f32) h->frame * 0.35f));  // it pulses
+    }
+    reqArc(h, 0.0f, 360.0f, 0.0f, 27.0f, 0, 0, 0, 130);                 // the dark disc
+    reqArc(h, 0.0f, 360.0f, 28.0f, 29.2f, 150, 170, 175, 170);          // the outer ring
+    reqArc(h, 0.0f, 360.0f, 15.6f, 16.4f, r, g, b, 90);                 // the inner ring
+    reqArc(h, -135.0f, 135.0f, 20.0f, 24.5f, r, g, b, 55);              // the gauge's track
+    if (L > 0.005f) {
+        reqArc(h, -135.0f, -135.0f + 270.0f * L, 20.0f, 24.5f, r, g, b, a);  // the gauge
+    }
+    int q = h->ashley >= 0.0f ? 2 : 0;
+    if (h->loaded >= 0) {
+        q += segs(h->loaded);
+    }
+    if (h->reserve >= 0) {
+        q += segs(h->reserve);
+    }
+    if (q <= 0) {
+        return;
+    }
+    re4_hud_quads_begin(h->vw, h->vh, q);
+    if (h->ashley >= 0.0f) {
+        const f32 x0 = h->cx - 29.0f, x1 = h->cx + 51.0f, y0 = h->cy + 33.0f, y1 = y0 + 2.4f;
+        quad(x0, y0, x1, y1, 255, 255, 255, 60);
+        quad(x0, y0, x0 + (x1 - x0) * h->ashley, y1, 110, 235, 120, 235);
+    }
+    if (h->loaded >= 0) {
+        reqNumber(h->cx + 32.0f, h->cy - 14.0f, 6.0f, 11.0f, 1.7f, 8.6f, h->loaded);
+    }
+    if (h->reserve >= 0) {
+        reqNumber(h->cx + 32.0f, h->cy + 2.0f, 4.2f, 7.5f, 1.2f, 6.0f, h->reserve);
+    }
+    re4_hud_quads_end();
+}
+
+}  // namespace
+
+static void reqHudFrame()
+{
+    if (!re4_req_hud_on() || !pG || !pPL || re4_hud_off_now()) {
+        return;
+    }
+    ReqHud* h = (ReqHud*) GetPrimBuff(sizeof(ReqHud));
+    if (!h) {
+        return;
+    }
+    f32 vp[6];
+    GXGetViewportv(vp);
+    h->vw = vp[2] > 1.0f ? vp[2] : 512.0f;
+    h->vh = vp[3] > 1.0f ? vp[3] : 448.0f;
+    int dx = 0, dy = 0;
+    re4_hud_offset_get(&dx, &dy);
+    const f32 k = h->vh / 480.0f;
+    h->cx = h->vw - 62.0f + (f32) dx * k;
+    h->cy = h->vh - 78.0f - (f32) dy * k;
+    h->life = pG->pl_life_max > 0 ? (f32) (s16) pG->pl_life / (f32) pG->pl_life_max : 1.0f;
+    h->life = h->life < 0.0f ? 0.0f : (h->life > 1.0f ? 1.0f : h->life);
+    h->ashley = -1.0f;
+    if (pSUB && pG->ashley_life_max > 0) {
+        const f32 al = (f32) (s16) pG->ashley_life / (f32) pG->ashley_life_max;
+        h->ashley = al < 0.0f ? 0.0f : (al > 1.0f ? 1.0f : al);
+    }
+    cItemMgr* im = &ItemMgr;
+    const int wid = im->weaponId(), loaded = (int) im->bulletNum();
+    int bid = -1;
+    if (wid >= 0 && wid <= 0xFE) {
+        if (itemType((ITEM_ID) wid) == 1 && im->weapon()) {
+            bid = WeaponId2BulletId((ITEM_ID) im->weapon()->id, im->weapon()->getBulletType());
+        } else {
+            bid = WeaponId2BulletId((ITEM_ID) wid, 0);
+        }
+    }
+    const bool ammo = bid >= 0 && bid <= 0xFE && itemType((ITEM_ID) bid) == 2;
+    h->loaded = ammo || loaded > 0 ? (loaded > 999 ? 999 : loaded) : -1;
+    h->reserve = ammo ? (int) im->num(bid) : -1;
+    h->reserve = h->reserve > 999 ? 999 : h->reserve;
+    h->frame = pG->Frame_cnt;
+    AddOtDirect(0x13, h, (void (*)()) drawReq, 0xFFFF, 0x1000, 0, 0.0f);
+}
+
 extern "C" void re4_aim_sight_frame(void);  // runtime/laser_colour.cpp (1.2.3)
 
 // Patch 0238 declares it at block scope in game.cpp (C++ linkage there); also the aim sight's crosshair (1.2.3), drawn
 // in the same table after the frame's laser sight was set up
 void re4_health_bars_call()
 {
+    reqHudFrame();
     re4_aim_sight_frame();
     re4_health_bars();
 }

@@ -1135,6 +1135,11 @@ void re4ipc_set_hud_move(int dx, int dy)
     post(kSetHudMove, dx, dy, 0);
 }
 
+void re4ipc_set_req_hud(int on)
+{
+    post(kSetReqHud, on, 0, 0);
+}
+
 void re4ipc_set_gentle_qte(int on)
 {
     post(kSetGentleQte, on ? 1 : 0, 0, 0);

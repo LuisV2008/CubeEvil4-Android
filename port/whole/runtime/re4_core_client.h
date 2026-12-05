@@ -86,6 +86,7 @@ void re4ipc_set_extras(int mask);
 void re4ipc_set_ammo_drop(int mode, int type);
 void re4ipc_set_laser_rgb(int rgb);
 void re4ipc_set_hud_move(int dx, int dy);
+void re4ipc_set_req_hud(int on);
 void re4ipc_zoom(int notches);
 void re4ipc_set_enemy_random(int seed);
 void re4ipc_set_more_enemies(int seed);  // 1.1.0

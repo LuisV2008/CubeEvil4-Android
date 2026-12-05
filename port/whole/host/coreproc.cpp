@@ -138,6 +138,7 @@ struct Core {
     void (*setAmmoDrop)(int, int);  // optional: "Enemy ammo"
     void (*setLaserRgb)(int);       // optional: "Appearance"
     void (*setHudMove)(int, int);   // optional: "Appearance"
+    void (*setReqHud)(int);         // optional: "Requiem HUD"
     void (*mouseMenu)(float, float, int);  // optional (cores since 1.1.0): the mouse in the game's menus
     void (*quickReload)(void);    // optional (cores since 1.1.0): one reload without the aim
     void (*photoMode)(int, int);  // optional (cores since 1.1.0): photo mode
@@ -833,6 +834,7 @@ bool loadCore(std::string& problem)
     bind(core.setAmmoDrop, "re4_core_set_ammo_drop", false);
     bind(core.setLaserRgb, "re4_core_set_laser_rgb", false);
     bind(core.setHudMove, "re4_core_set_hud_move", false);
+    bind(core.setReqHud, "re4_core_set_req_hud", false);
     bind(core.mouseMenu, "re4_core_mouse_menu", false);
     bind(core.quickReload, "re4_core_quick_reload", false);
     bind(core.photoMode, "re4_core_photo_mode", false);
@@ -1060,6 +1062,9 @@ void serve()
             break;
         case kSetHudMove:
             if (core.setHudMove) core.setHudMove(h.a, h.b);
+            break;
+        case kSetReqHud:
+            if (core.setReqHud) core.setReqHud(h.a);
             break;
         case kRtShadows:
             reply(h.id, core.rtShadows ? core.rtShadows() : 0, "");

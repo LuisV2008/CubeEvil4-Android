@@ -19,7 +19,7 @@ import android.widget.TextView;
  *  when the menu is closed. */
 final class AppearanceDialog extends Dialog {
   static final String LASER_ON = "apLaserOn", LASER_R = "apLaserR", LASER_G = "apLaserG", LASER_B = "apLaserB";
-  static final String HUD_X = "apHudX", HUD_Y = "apHudY", MAP_X = "apMapX", MAP_Y = "apMapY";
+  static final String REQ_HUD = "apReqHud", HUD_X = "apHudX", HUD_Y = "apHudY", MAP_X = "apMapX", MAP_Y = "apMapY";
   private static final int[][] PRESETS = {
       {255, 0, 0}, {255, 120, 0}, {255, 230, 0}, {0, 255, 0}, {0, 255, 255}, {0, 110, 255}, {170, 0, 255},
       {255, 0, 200}, {255, 255, 255}};
@@ -27,6 +27,7 @@ final class AppearanceDialog extends Dialog {
   private final SharedPreferences prefs;
   private TextView swatch;
   private Button onButton;
+  private Button reqButton;
   private final TextView[] rgbValues = new TextView[3];
   private final TextView[] posValues = new TextView[4];
 
@@ -42,6 +43,7 @@ final class AppearanceDialog extends Dialog {
         ? (p.getInt(LASER_R, 255) << 16 | p.getInt(LASER_G, 0) << 8 | p.getInt(LASER_B, 0)) : -1);
     CoreBridge.setHudMove(p.getInt(HUD_X, 0), p.getInt(HUD_Y, 0));
     CoreBridge.setMinimapMove(p.getInt(MAP_X, 0), p.getInt(MAP_Y, 0));
+    CoreBridge.setReqHud(p.getBoolean(REQ_HUD, false) ? 1 : 0);
   }
 
   private int dp(int n) { return Math.round(n * getContext().getResources().getDisplayMetrics().density); }
@@ -165,6 +167,12 @@ final class AppearanceDialog extends Dialog {
 
     // ----- the HUD and the map
     list.addView(heading(getContext().getString(R.string.ap_hud)));
+    reqButton = small("", v -> {
+      prefs.edit().putBoolean(REQ_HUD, !prefs.getBoolean(REQ_HUD, false)).apply();
+      CoreBridge.setReqHud(prefs.getBoolean(REQ_HUD, false) ? 1 : 0);
+      refresh();
+    });
+    list.addView(reqButton, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(46)));
     posValues[0] = row(list, getContext().getString(R.string.ap_x), 5, 25, d -> move(HUD_X, d, -300, 300));
     posValues[1] = row(list, getContext().getString(R.string.ap_y), 5, 25, d -> move(HUD_Y, d, -220, 220));
     list.addView(heading(getContext().getString(R.string.ap_map)));
@@ -218,6 +226,9 @@ final class AppearanceDialog extends Dialog {
     swatch.setBackground(shape(Color.rgb(r, g, b), 0xffffffff, 6));
     swatch.setText(String.format("#%02X%02X%02X", r, g, b));
     swatch.setTextColor(r * 3 + g * 6 + b > 1280 ? 0xff000000 : 0xffffffff);
+    final boolean req = prefs.getBoolean(REQ_HUD, false);
+    reqButton.setText(getContext().getString(req ? R.string.ap_req_on : R.string.ap_req_off));
+    reqButton.setBackground(req ? shape(0xff3f7a46, 0xff9be0a5, 6) : shape(0xff2c362c, 0xff55705a, 6));
     posValues[0].setText(String.valueOf(prefs.getInt(HUD_X, 0)));
     posValues[1].setText(String.valueOf(prefs.getInt(HUD_Y, 0)));
     posValues[2].setText(String.valueOf(prefs.getInt(MAP_X, 0)));
@@ -226,7 +237,8 @@ final class AppearanceDialog extends Dialog {
 
   private void reset() {
     prefs.edit().putBoolean(LASER_ON, false).putInt(LASER_R, 255).putInt(LASER_G, 0).putInt(LASER_B, 0)
-        .putInt(HUD_X, 0).putInt(HUD_Y, 0).putInt(MAP_X, 0).putInt(MAP_Y, 0).apply();
+        .putInt(HUD_X, 0).putInt(HUD_Y, 0).putInt(MAP_X, 0).putInt(MAP_Y, 0).putBoolean(REQ_HUD, false).apply();
+    CoreBridge.setReqHud(0);
     sendLaser();
     sendMoves();
     refresh();

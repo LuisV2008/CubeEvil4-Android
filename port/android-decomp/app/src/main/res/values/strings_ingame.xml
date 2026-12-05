@@ -776,6 +776,8 @@
     <string name="ap_green">Green</string>
     <string name="ap_blue">Blue</string>
     <string name="ap_hud">HUD (life, ammo)</string>
+    <string name="ap_req_on">Requiem-style HUD: ON</string>
+    <string name="ap_req_off">Requiem-style HUD: OFF (the game itself)</string>
     <string name="ap_map">Map</string>
     <string name="ap_x">Right / left</string>
     <string name="ap_y">Up / down</string>

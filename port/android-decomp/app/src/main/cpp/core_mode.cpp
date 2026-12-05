@@ -136,6 +136,7 @@ struct CoreApi {
   void (*setAmmoDrop)(int, int){};  // optional: "Enemy ammo"
   void (*setLaserRgb)(int){};       // optional: "Appearance"
   void (*setHudMove)(int, int){};   // optional: "Appearance"
+  void (*setReqHud)(int){};         // optional: "Requiem HUD"
   void (*mouseMenu)(float, float, int){};  // optional (cores since 1.1.0): the mouse in the game's menus
   void (*quickReload)(void){};    // optional (cores since 1.1.0): one reload without the aim
   int (*quickWeapon)(int, char *, int, int *){};  // optional (cores since 1.1.7): "Quick weapon switch"
@@ -507,6 +508,7 @@ void loadCore(JNIEnv *env) {
   api.setAmmoDrop = reinterpret_cast<void (*)(int, int)>(dlsym(api.main, "re4_core_set_ammo_drop"));
   api.setLaserRgb = reinterpret_cast<void (*)(int)>(dlsym(api.main, "re4_core_set_laser_rgb"));
   api.setHudMove = reinterpret_cast<void (*)(int, int)>(dlsym(api.main, "re4_core_set_hud_move"));
+  api.setReqHud = reinterpret_cast<void (*)(int)>(dlsym(api.main, "re4_core_set_req_hud"));
   api.mouseMenu = reinterpret_cast<void (*)(float, float, int)>(dlsym(api.main, "re4_core_mouse_menu"));
   api.quickReload = reinterpret_cast<void (*)(void)>(dlsym(api.main, "re4_core_quick_reload"));
   api.quickWeapon = reinterpret_cast<int (*)(int, char *, int, int *)>(dlsym(api.main, "re4_core_quick_weapon"));
@@ -3661,6 +3663,7 @@ void useCoreProcess(const std::string &why) {
   api.setAmmoDrop = re4ipc_set_ammo_drop;
   api.setLaserRgb = re4ipc_set_laser_rgb;
   api.setHudMove = re4ipc_set_hud_move;
+  api.setReqHud = re4ipc_set_req_hud;
   api.mouseMenu = re4ipc_mouse_menu;
   api.quickReload = re4ipc_quick_reload;
   api.quickWeapon = re4ipc_quick_weapon;
@@ -4694,6 +4697,10 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setLaserRgb(
 
 extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setHudMove(JNIEnv *, jclass, jint dx, jint dy) {
   if (api.setHudMove) api.setHudMove(dx, dy);
+}
+
+extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setReqHud(JNIEnv *, jclass, jint on) {
+  if (api.setReqHud) api.setReqHud(on);
 }
 
 extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setMinimapMove(JNIEnv *, jclass, jint dx, jint dy) {

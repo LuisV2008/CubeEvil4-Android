@@ -760,6 +760,8 @@
     <string name="ap_green">Verde</string>
     <string name="ap_blue">Azul</string>
     <string name="ap_hud">HUD (vida, munición)</string>
+    <string name="ap_req_on">HUD estilo Requiem: SÍ</string>
+    <string name="ap_req_off">HUD estilo Requiem: NO (el del juego)</string>
     <string name="ap_map">Minimapa</string>
     <string name="ap_x">Derecha / izquierda</string>
     <string name="ap_y">Arriba / abajo</string>

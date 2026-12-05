@@ -96,6 +96,7 @@ enum MsgType : uint32_t {
     kSetAmmoDrop = 69,      // a = mode, b = the kind of the fixed mode (re4_core_set_ammo_drop)
     kSetLaserRgb = 67,      // a = 0xRRGGBB, -1 none (re4_core_set_laser_rgb)
     kSetHudMove = 68,       // a = x, b = y (re4_core_set_hud_move)
+    kSetReqHud = 70,        // a = 1 on (re4_core_set_req_hud)
     kPhotoInput = 53,      // a, b, c = the free camera's input (no reply; re4_core_photo_input, 1.1.0)
     kPhotoMode = 52,       // a = op (1 on, 0 off, 2 mask), b = the mask (no reply; re4_core_photo_mode, 1.1.0)
     kSetMoreEnemies = 51,  // a = the seed of "More enemies", 0 off (no reply; re4_core_set_more_enemies, 1.1.0)
