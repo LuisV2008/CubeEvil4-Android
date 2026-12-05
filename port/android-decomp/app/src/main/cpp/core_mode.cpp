@@ -135,6 +135,7 @@ struct CoreApi {
   void (*setExtras)(int){};       // optional: "Auto-pickup" and "Slow motion (head)"
   void (*setAmmoDrop)(int, int){};  // optional: "Enemy ammo"
   void (*setRandomizer)(int, int){};  // optional: "Randomizer"
+  int (*stats)(int *, int){};  // optional: "Achievements"
   void (*setLaserRgb)(int){};       // optional: "Appearance"
   void (*setHudMove)(int, int){};   // optional: "Appearance"
   void (*setReqHud)(int){};         // optional: "Requiem HUD"
@@ -508,6 +509,7 @@ void loadCore(JNIEnv *env) {
   api.setExtras = reinterpret_cast<void (*)(int)>(dlsym(api.main, "re4_core_set_extras"));
   api.setAmmoDrop = reinterpret_cast<void (*)(int, int)>(dlsym(api.main, "re4_core_set_ammo_drop"));
   api.setRandomizer = reinterpret_cast<void (*)(int, int)>(dlsym(api.main, "re4_core_set_randomizer"));
+  api.stats = reinterpret_cast<int (*)(int *, int)>(dlsym(api.main, "re4_core_stats"));
   api.setLaserRgb = reinterpret_cast<void (*)(int)>(dlsym(api.main, "re4_core_set_laser_rgb"));
   api.setHudMove = reinterpret_cast<void (*)(int, int)>(dlsym(api.main, "re4_core_set_hud_move"));
   api.setReqHud = reinterpret_cast<void (*)(int)>(dlsym(api.main, "re4_core_set_req_hud"));
@@ -3790,6 +3792,7 @@ void useCoreProcess(const std::string &why) {
   api.setExtras = re4ipc_set_extras;
   api.setAmmoDrop = re4ipc_set_ammo_drop;
   api.setRandomizer = re4ipc_set_randomizer;
+  api.stats = re4ipc_stats;
   api.setLaserRgb = re4ipc_set_laser_rgb;
   api.setHudMove = re4ipc_set_hud_move;
   api.setReqHud = re4ipc_set_req_hud;
@@ -4841,6 +4844,14 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setMinimapMo
   gMapDy.store(dy);
 }
 
+
+extern "C" JNIEXPORT jboolean JNICALL Java_com_ast_re4decomp_CoreBridge_getStats(JNIEnv *env, jclass, jintArray out) {
+  if (!api.stats || !out || env->GetArrayLength(out) < 8) return JNI_FALSE;
+  int s[8] = {};
+  if (api.stats(s, 8) != 8) return JNI_FALSE;
+  env->SetIntArrayRegion(out, 0, 8, s);
+  return JNI_TRUE;
+}
 
 extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setRandomizer(JNIEnv *, jclass, jint flags, jint seed) {
   if (api.setRandomizer) api.setRandomizer(flags, seed);

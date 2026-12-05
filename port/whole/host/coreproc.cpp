@@ -137,6 +137,7 @@ struct Core {
     void (*setExtras)(int);       // optional: "Auto-pickup" and "Slow motion (head)"
     void (*setAmmoDrop)(int, int);  // optional: "Enemy ammo"
     void (*setRandomizer)(int, int);  // optional: "Randomizer"
+    int (*stats)(int*, int);  // optional: "Achievements"
     void (*setLaserRgb)(int);       // optional: "Appearance"
     void (*setHudMove)(int, int);   // optional: "Appearance"
     void (*setReqHud)(int);         // optional: "Requiem HUD"
@@ -834,6 +835,7 @@ bool loadCore(std::string& problem)
     bind(core.setExtras, "re4_core_set_extras", false);
     bind(core.setAmmoDrop, "re4_core_set_ammo_drop", false);
     bind(core.setRandomizer, "re4_core_set_randomizer", false);
+    bind(core.stats, "re4_core_stats", false);
     bind(core.setLaserRgb, "re4_core_set_laser_rgb", false);
     bind(core.setHudMove, "re4_core_set_hud_move", false);
     bind(core.setReqHud, "re4_core_set_req_hud", false);
@@ -1062,6 +1064,12 @@ void serve()
         case kSetRandomizer:
             if (core.setRandomizer) core.setRandomizer(h.a, h.b);
             break;
+        case kStats: {
+            int data[8] = {};
+            const int n = core.stats ? core.stats(data, 8) : 0;
+            reply(h.id, n, "", data, sizeof(data));
+            break;
+        }
         case kSetLaserRgb:
             if (core.setLaserRgb) core.setLaserRgb(h.a);
             break;

@@ -123,6 +123,12 @@ final class AppearanceDialog extends Dialog {
     LinearLayout list = new LinearLayout(getContext());
     list.setOrientation(LinearLayout.VERTICAL);
 
+    Button achBtn = small(AchievementStore.title(getContext()), v -> {
+      AchievementsDialog dlg = new AchievementsDialog(getContext());
+      dlg.setOnDismissListener(d -> ((Button) v).setText(AchievementStore.title(getContext())));
+      dlg.show();
+    });
+    list.addView(achBtn, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(46)));
     // ----- the laser
     list.addView(heading(getContext().getString(R.string.ap_laser)));
     onButton = small("", v -> {

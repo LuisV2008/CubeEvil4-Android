@@ -1130,6 +1130,15 @@ void re4ipc_set_randomizer(int flags, int seed)
     post(kSetRandomizer, flags, seed, 0);
 }
 
+// "Achievements": the counters of the core process (8 ints), 0 when it does not answer
+int re4ipc_stats(int* out, int max)
+{
+    Reply r;
+    if (!out || max < 8 || !call(kStats, 8, 0, 0, nullptr, 0, 2000, &r) || r.dataBytes() != 32) return 0;
+    memcpy(out, r.data(), 32);
+    return (int) r.header.a;
+}
+
 // "Appearance": the laser's colour and the HUD's shift, to the core process, no reply
 void re4ipc_set_laser_rgb(int rgb)
 {

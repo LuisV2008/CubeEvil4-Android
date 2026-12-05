@@ -782,6 +782,8 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
       CoreBridge.setAmmoDrop(getSharedPreferences(GAME_PREFS, MODE_PRIVATE).getInt("ammoMode", 0),
           getSharedPreferences(GAME_PREFS, MODE_PRIVATE).getInt("ammoType", 0));
       AppearanceDialog.applyAll(getSharedPreferences(GAME_PREFS, MODE_PRIVATE));
+      main.removeCallbacks(achWatch);
+      main.postDelayed(achWatch, 5000);
       CoreBridge.setExtras(extrasMask(getSharedPreferences(GAME_PREFS, MODE_PRIVATE)));
       CoreBridge.setFirstPersonView(getSharedPreferences(INPUT_PREFS, MODE_PRIVATE).getInt(FP_HEIGHT, 1700), getSharedPreferences(INPUT_PREFS, MODE_PRIVATE).getInt(FP_FORWARD, 250) + 1000 * getSharedPreferences(INPUT_PREFS, MODE_PRIVATE).getInt(FP_HIDE, 0));
       // the cheat "Neck break (HUNK)" (1.2.2; a test script's RE4_NECK_BREAK wins)
@@ -3618,6 +3620,27 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
     return 0x40000000 | (mode != 0 ? 1 : 0) | (grenades ? 2 : 0) | ((mode & QUICK_DPAD) == 0 ? 4 : 0)
         | ((mode & QUICK_SWIPE) == 0 ? 8 : 0);
   }
+
+  /** Every 3 s: the game's counters against the achievements; a new one shows a message. */
+  private final int[] achStats = new int[8];
+  private final Runnable achWatch = new Runnable() {
+    @Override public void run() {
+      if (isFinishing()) return;
+      if (CoreBridge.getStats(achStats)) {
+        List<String> fresh = AchievementStore.check(CoreActivity.this, achStats);
+        if (!fresh.isEmpty()) {
+          StringBuilder sb = new StringBuilder();
+          for (String n : fresh) {
+            if (sb.length() > 0) sb.append('\n');
+            sb.append(AchievementStore.isEs() ? "\u2605 Logro desbloqueado: " : "\u2605 Achievement unlocked: ").append(n);
+          }
+          Toast.makeText(CoreActivity.this, sb.toString(), Toast.LENGTH_LONG).show();
+        }
+      }
+      main.postDelayed(this, 3000);
+    }
+  };
+
 
   /** Every 100 ms while the switch is on: a new switch shows its weapon next to the life gauge. */
   private final Runnable quickWatch = new Runnable() {

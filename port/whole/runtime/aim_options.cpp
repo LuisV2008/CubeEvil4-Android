@@ -447,6 +447,36 @@ extern "C" int re4_rand_get(int id, int num)
 }
 
 
+// "Achievements" (villageNight4): the app asks for the game's own counters now and then (re4_core_stats) and keeps the
+// achievements itself. out[0] kills, [1] shots that hit, [2] shots fired, [3] pesetas in hand, [4] seconds played,
+// [5] the chapter (1 village, 2 castle, 3 island; 0 elsewhere), [6] max life, [7] 1 while a game runs. Returns 8.
+struct cPlayer;
+extern cPlayer* pPL;  // game: the player (include/em.h)
+
+int re4_core_stats(int* out, int max)
+{
+    if (!out || max < 8) {
+        return 0;
+    }
+    for (int i = 0; i < 8; i++) {
+        out[i] = 0;
+    }
+    if (!pG || !pPL) {
+        return 8;
+    }
+    out[0] = (int) pG->g_kill_cnt;
+    out[1] = (int) pG->g_hit_cnt;
+    out[2] = (int) pG->g_shot_cnt;
+    out[3] = (int) pG->peseta;
+    out[4] = (int) pG->play_time;
+    const int stage = (int) (pG->room_id >> 8);
+    out[5] = stage >= 1 && stage <= 3 ? stage : 0;
+    out[6] = (int) (s16) pG->pl_life_max;
+    out[7] = 1;
+    return 8;
+}
+
+
 void re4_aim_set(int bits)
 {
     gSurvival.store((bits >> 17) & 1);
