@@ -1026,6 +1026,156 @@ Sprachpaket von rechts nach links, Regeln und Format in `sprachpakete.md` („Ar
   pixelgleich wie vorher. Die Speicherkarten-Frage beim Start bleibt englisch (wie beim Russischen). Nicht
   geprüft: Gerät, Disc 2, Ada/Söldner-Texte, Android-Import der ZIP.
 
+## 1.2.6 (ab 04.12.2026, Branch `workthread-126` auf 1.2.5 = ffb5dd3e)
+
+versionName 1.2.6, versionCode 139, Releasetext `port/android-decomp/docs/releases/v1.2.6.md`. Arbeitsthread wie 1.2.5
+(Worktree RE4-wt116, WSL `~/re4-wt116`, Tests `~/p126`), nur lokal; RE4-Fixed master per Fast-Forward, Push und Tags nur
+auf Wort des Projektinhabers über den Koordinator. Nächster freier Patch 0275.
+
+- **Gleichmäßige 30 FPS auf 60-Hz-Bildschirmen** (Projektinhaber 04.12.2026 „Ja, bauen“; Nutzerbericht Galaxy S10e,
+  Exynos 9820, Vulkan, 30 FPS: 30–43 % der neuen Bilder 1 oder 3 Bildwechsel lang statt 2, „fühlt sich an wie
+  15–25 FPS“; Analyse und PC-Modell `reports/30fps-pacing-2026-12-04`). Ursache: Bei 30 Spielbildern pro Sekunde zeigte
+  die Zeichenschleife an jedem freien Bildwechsel das alte Bild noch einmal; in der Vulkan-Warteschlange schob so eine
+  Wiederholung ein neues Bild um einen Bildwechsel nach hinten, das nächste kam dann einen zu früh. Neu „ruhige 30“
+  (`core_mode.cpp` `thirtyMode`): bei 30 Spielbildern (60 FPS aus), Bildschirm 59,94–60,5 Hz, „Gleichmäßige
+  Bildausgabe“ an und Bildzeiten vorhanden (Vulkan VK_GOOGLE_display_timing, GLES EGL_ANDROID_presentation_time),
+  solange das Spiel Bilder schickt (nicht bei pausiertem Kern durch das App-Menü, letztes Bild jünger als 0,1 s), nicht
+  im Fotomodus und nicht, wenn der PresentPacer beiseitegetreten ist. Dann bittet jedes neue Bild um „Bildwechsel
+  seines Zeichnens + 3“ auf einem Raster von zwei (`PresentPacer::Target` mit `thirty`, `FitsThirty`; Verzögerung 2–4
+  wie bisher gelernt), und dazwischen wird nichts wiederholt: Vulkan zeigt nichts (der Bildschirm behält das Bild; das
+  erste auf einer neuen Swapchain immer), OpenGL ES wartet vor dem Zeichnen bis zu 2,5 Bildwechsel auf das nächste
+  Spielbild (`CoreBridge.draw`; eine Wiederholung ohne Zeit hinter einem Bild mit Zeit ließe Android das zeitgesteuerte
+  verwerfen). PictureHold ruht in dieser Zeit. Logzeilen „picture pacing: the steady 30 on/off“ und „screen pacing: …
+  the game's 30 a second“. Prüfschalter `RE4_GX_THIRTY=0` (wie bis 1.2.5). Bildschirme über 60 Hz, 60 FPS und
+  Geräte ohne Bildzeiten unverändert.
+- Tests: gx_gl_check (vk-Build, GLES + Vulkan) 0 Fehler, neu `TestPresentPacerThirty` (49 % → 100 % der Bilder 2
+  Bildwechsel lang, GLES und Vulkan, keines verloren; langsamere GPU 97 % mit Verzögerung 4; nichts auf 90/120 Hz);
+  PC-Modell `pace30.py` Zeile „1.2.6 as built“: 0,0 / 0,3 / 0,5 % daneben (bisher 0,1 / 33 / 57 %); NDK-Build beider
+  ABIs, Gradle-Unit-Tests und Lint. Nicht getestet: auf einem Gerät (Retroid 60 Hz mit GLES und Vulkan, ein 90/120-Hz-
+  Gerät, ein Gerät ohne Bildzeiten, das S10e des Nutzers). Der GL-only-Build von gx_gl_check (`app-host-gl`) baut
+  seit 1.1.3 nicht (476ca3db: `TestMaxAnisotropy` nur unter `RE4_GX_VULKAN`), der vk-Build prüft GLES und Vulkan.
+- **Ruhige 30, zweite Runde: das Spiel nie langsamer** (Koordinator 04.12.2026; derselbe S10e-Nutzer mit der
+  Test-APK des Projektinhabers, „Gleichmäßige Bildausgabe“ an, Frame skip aus: „the game slows down and shows between
+  22 and 26 fps“, ohne sie die richtige Geschwindigkeit, aber wieder das Ruckeln; mit 60 FPS alles gut. Noch kein Log
+  von 1.2.6). Ursache: Der Kern richtet sich nach den Bildwechseln des Bildschirms und wartet nur auf die Zeichenschleife,
+  wenn seine 4 Chunk-Plätze voll sind (`gx_decode.cpp`). Die ruhigen 30 zeigen ein neues Bild höchstens alle zwei
+  Bildwechsel; eine Zeichenschleife, die einmal hinter dem Spiel liegt, holt dort nie auf, die nicht geholten Chunks
+  bleiben in den Plätzen, und sind sie voll, wartet das Spiel und läuft langsamer. Bemerkt hat das nichts: der
+  PresentPacer tritt nur beiseite, wenn Bilder gegen ihre erbetene Zeit zu spät kommen (hier kamen sie pünktlich, nur
+  zu weit auseinander) oder die Zeichenschleife Chunks auslässt (nur mit Frame skip, beim Nutzer und ab Werk aus), und
+  sein Beiseitetreten endete sofort: das nächste Bild auf dem üblichen Weg ruft `Target` mit `every` 1, das passt auf
+  60 Hz nicht, und dessen `Reset` löscht `asideUntil`; die ruhigen 30 kamen ein Bild später zurück. Geräteseite (am
+  wahrscheinlichsten, ohne Log nicht bewiesen): Auf dem S10e hält ein Present mit erbetener Zeit die Zeichenschleife,
+  bis sein eigenes Bild auf dem Schirm ist (eines ohne Zeit nur bis zum vorigen: „present 14 ms“ im 1.2.4-Bericht, der
+  die 30 hielt); das PC-Schleifenmodell gibt damit 19,5 statt 30 Spielbilder je Sekunde (GPU 15–22 ms) bzw. 15,8
+  (20–28 ms). Jetzt (`picture_cadence.h` `SteadyThirtyGuard`, `core_mode.cpp` `thirtyMode`, `thirtyRest`, `drawGx`):
+  Liegt die Zeichenschleife hinter dem Spiel (beim Zeichnen eines neuen Bildes ist der nächste Chunk schon da) oder tritt
+  der PresentPacer beiseite, während die ruhigen 30 laufen, ruhen sie: dieses und das nächste Bild kommen so früh wie
+  möglich, die Zeichenschleife zeichnet wie bis 1.2.5 an jedem freien Bildwechsel und holt auf; Ruhe 30 s, dann 60, 120,
+  höchstens 240 s; nach 5 Minuten ruhiger 30 ohne Ruhe wieder 30 s. Eigener Zustand (der `Reset` des PresentPacer beendet
+  ihn nicht). Log „picture pacing: the steady 30 rests for N s (…)“. Keine Voreinstellung geändert („Gleichmäßige
+  Bildausgabe“ bleibt ab Werk an, 60 FPS und Frame skip ab Werk aus).
+- Tests: gx_gl_check (vk-Build, GLES + Vulkan) 0 Fehler, neu `TestSteadyThirtyGuard`: der Wächter allein (Ruhe 30,
+  60, 120, 240, 240 s; nach 5 Minuten wieder 30 s; der `Reset` des PresentPacer beendet dessen Ruhe, die des Wächters
+  nicht) und das Schleifenmodell mit dem echten PresentPacer und Wächter (Spiel mit 4 Plätzen, Bildwechsel 59,94 Hz,
+  Zeichenschleife 7–11 ms, GPU 15–22 bzw. 20–28 ms, 120 s): Present mit Zeit wartet aufs eigene Bild (S10e): 1.2.5 30,0
+  je Sekunde, 1.2.6 bisher 19,0 bzw. 15,7 (das Spiel wartete 5308 bzw. 7292 Mal), jetzt 30,0 (3 Ruhen, Bilder wie 1.2.5,
+  90 bzw. 41 % zwei Bildwechsel); Present wartet aufs vorige Bild (GPU 15–22 und 20–28) und schnelles Gerät (GPU 8–12):
+  bisher und jetzt gleich, 30,0 je Sekunde, 100 % zwei Bildwechsel, keine Ruhe. NDK-Build beider ABIs, Gradle-Unit-Tests,
+  Lint. Prüfmodell auch `reports/30fps-pacing-2026-12-04/loop30.cpp` (Abschnitt „Round 2“). Nicht getestet: auf einem
+  Gerät (das S10e des Nutzers, der Retroid); dass ein Present mit Zeit auf dem S10e wirklich aufs eigene Bild wartet, ist
+  ohne sein Log nicht bewiesen; der Wächter greift bei jeder Ursache, die die Zeichenschleife hinter das Spiel bringt.
+- **Schwarze Blöcke mit Vulkan auf Adreno, erste Runde** (ohne Wirkung auf dem Gerät, in der zweiten Runde wieder
+  ausgebaut, siehe unten; Projektinhaber 04.12.2026 „Ja, mit einbauen“; Nutzerbericht nubia NX709S,
+  Adreno 730, Treiber 0.615 von 2022: Reihen breiter schwarzer oder verfälschter Blöcke über dem Bild, vor allem in
+  Regen und Nebel, r10c/r10e/r11b/r120, mit „Bandbreite sparen“ an und aus; Analyse
+  `reports/vk-black-blocks-2026-12-04/findings.md`). Unsere Vulkan-Befehle sind am PC sauber (Validierung mit
+  Synchronisationsprüfung, nichts Undefiniertes gelesen), Bilder mit jedem EFB-Durchgang auf dem ganzen EFB gleich bis
+  aufs Byte; am wahrscheinlichsten schreibt dieser Treiber seine komprimierten Blöcke am Rand eines Durchgangs auf einer
+  Teilfläche (seit 0.99.7) falsch. Jetzt (`gx_vk.cpp` `efbWhole`): auf einem Adreno (Hersteller 0x5143) deckt jeder
+  EFB-Durchgang das ganze EFB (Kosten: die ~5 Teil-Durchgänge je Bild laden und speichern alles); überall sonst bleiben
+  die Teilflächen, ihre Ränder jetzt zusätzlich auf der Render-Area-Granularität des Treibers
+  (`vkGetRenderAreaGranularity`, `EfbAlign`/`Granular`, auch die Teilfläche des Schattenatlas; einmal im Log: „Vulkan:
+  render area granularity WxH; EFB passes …“; `vk_api.h` lädt die Funktion optional). Prüfschalter `RE4_GX_VK_PART=1`
+  (Teilflächen auch auf Adreno), `RE4_GX_VK_PART=adreno` (wie auf einem Adreno), `RE4_GX_VK_GRANULARITY=WxH` (PC:
+  lavapipe meldet 1x1). Die Vorgabe von „Bandbreite sparen“ bleibt unverändert (Projektinhaber: keine geänderten
+  Einstellungen).
+- Tests (WSL `~/p126`, Dumps `~/p125/c30-*`): r10c (Regen, Nebel; 1,5×, Bandbreite sparen an/aus, mit und ohne
+  Zwischenbilder) und r101 je dreifach (wie gebaut, `adreno`, `PART=0`) durch lavapipe mit `RE4_VK_VALIDATION=2`: 0
+  Meldungen, alle Bilder byteweise gleich, auf „adreno“ 0 Teil-Durchgänge (r10c 80 statt 92 Durchgänge); Poison
+  (`RE4_GX_VK_POISON=1`) wie auf Adreno: 0 Magenta-Pixel in 10 Bildern; Granularität 48x40 erzwungen: 0 Meldungen, jede
+  geloggte Teilfläche auf 48/40 oder dem Rand (Anteil 31 → 34 % des EFB), Bilder gleich; gx_gl_check 0 Fehler,
+  NDK-Build beider ABIs, Gradle-Unit-Tests. Nicht getestet: auf einem Adreno-Gerät (der Beweis, dass die Blöcke weg
+  sind, steht aus) und die Kosten dort (geschätzt unter 1 ms je Bild).
+- **Schwarze Blöcke mit Vulkan auf Adreno, zweite Runde** (Koordinator 04.12.2026, Projektinhaber OK; Bericht
+  `builds/workthread-1.2.6/user-reports/2026-12-04-black-blocks-126`, Analyse
+  `reports/vk-black-blocks-2026-12-04/findings.md` Abschnitt „Round 2“). Die erste 1.2.6 (`efbWhole`, jeder
+  EFB-Durchgang auf Adreno auf dem ganzen EFB) half nicht: auf dem nubia NX709S (Adreno 730, Treiber 0.615) blieben die
+  Blöcke bei 0 Teil-Durchgängen. Der Nutzer fand den Schalter: „Schatten & Licht“ an = Blöcke, aus = keine. Befund am
+  PC (Dumps der Debug-Starts r10c/r10e mit und ohne Lichter): Der Schalter nimmt genau die großen Linsen-Leuchtsprites
+  der Fackeln (esp 0x0E, additiv, Tiefentest LEQUAL ohne Tiefenschreiben) und die Fußschatten heraus; die Blöcke liegen
+  auf einem festen Raster von 32 x 16 Pixeln des EFB (bei 1,5× und 2× gleich), der Raum darunter bleibt sichtbar, nur
+  dunkler: Es fehlt blockweise die durchsichtige Schicht. Ausgeschlossen am PC: nie geschriebene Texel einer Kopie (jede
+  Kopie deckt ihr Ziel), die App-Lensflares (aus, additiv), die Projektion der Schattentexturen (Muster im
+  Texturraum), der 0..1-Tiefenweg des Adreno (`RE4_VK_DEPTH_CLIP_CONTROL=0`: Bilder byteweise wie der GL-Weg), die
+  Tiefenkarte für GXPeekZ (Validierung sauber), Filter00/Lichtstrahlen (in diesen Szenen nicht da), NaN/Unendlich in
+  den GX-Shadern (neuer Prüfschalter, siehe unten). Ursache (am wahrscheinlichsten, ohne Adreno nicht beweisbar): der
+  schnelle Tiefentest des Treibers (LRZ, eine grobe Kopie der Tiefe, die ganze Blöcke einer Zeichnung vor dem
+  Fragment-Shader verwirft) liegt falsch: Jedes Bild setzt die Tiefe mit Zeichnungen zurück, denen LRZ nicht folgen
+  kann (die Tiefenlösch-Quads des Spiels mit Vergleich ALWAYS, unser maskiertes Löschen per Quad in `ClearRect`; GLES
+  nimmt dort glClear), über Durchgänge, über die der alte Treiber seine Kopie mitnimmt. Jetzt (`gx_vk.cpp` `lrzSafe`,
+  `FragmentFor`, `GxFragmentGlsl`): auf einem Adreno (0x5143) bekommt jede durchsichtige Zeichnung (Tiefentest an,
+  kein Tiefenschreiben, Vergleich nicht ALWAYS) einen Fragment-Shader, der seine Tiefe selbst schreibt
+  (`gl_FragDepth = gl_FragCoord.z`, dasselbe Testergebnis); das nimmt sie aus LRZ heraus (Qualcomms Adreno-Leitfaden).
+  Kosten: diese Zeichnungen ohne frühen Tiefentest, einmal neue Pipelines (die Vorab-Liste läuft auf Adreno einmal neu:
+  Marke „depth-out“). Mit MSAA wird jedes Sample eines Pixels mit der Pixelmitte getestet. Log einmal „Vulkan:
+  see-through draws write their own depth …“, die Zeitzeile zählt „see-through draws with their own depth“ je Bild.
+  Prüfschalter `RE4_GX_VK_LRZ=0` (aus), `=1` (auf jeder GPU, PC), `RE4_GX_VK_NAN_CHECK=1` (GX-Fragment-Shader malen
+  Magenta, wo eine Farbe oder Texturkoordinate aus dem Vertex-Shader oder die Nebeltiefe NaN/unendlich ist oder die
+  Koordinate beim Umwandeln in eine Ganzzahl überläuft). Die Regel `efbWhole` aus 3cfc0749 ist wieder draußen
+  (eigener Commit; Grund: ohne Wirkung auf dem Gerät; Kosten: auf Adreno laden und speichern ~5 von ~14 Durchgängen
+  je Bild das ganze EFB statt ~30 %, bei 1,5× rund 35 MB je Bild, ~2 GB/s bei 60 FPS, Akku und Wärme); die
+  Granularitäts-Ausrichtung bleibt, die Prüfschalter `RE4_GX_VK_PART=1/adreno` sind weg. Keine Einstellung geändert.
+- Tests (WSL `~/p126`, Dumps `~/p126/c35-*`: Debug-Starts r10c Regen mit Fackeln und r10e Höhle mit Fackel, je 3
+  Spielbilder, 1,5×, Einstellungen des Nutzers; Skripte c39/c40/c41 im Arbeits-Scratchpad): `RE4_GX_VK_LRZ=0` gegen
+  `=1`, auf dem Tiefenweg des Adreno (`RE4_VK_DEPTH_CLIP_CONTROL=0`) und dem GL-Weg, mit und ohne Zwischenbilder,
+  GXPeekZ-Tiefenkarte an (`RE4_GX_PEEK_AT`), dazu r10c ohne Lichter: 20 Läufe mit `RE4_VK_VALIDATION=2` 0 Meldungen, 0
+  fehlgeschlagene Shader, alle Bilder byteweise gleich (6 bzw. 10 je Lauf). Je Spielbild durchsichtig: r10c ~230 von
+  ~435 Zeichnungen (2 davon Linsenleuchten), r10e ~95 von ~235. NaN-Prüfung r10c/r10e: 0 Magenta, Bilder mit und ohne
+  Prüfung gleich. Poison wie auf Adreno (0..1, Fix an): 0 Magenta in 12 Bildern (die 8 Validierungsmeldungen
+  WRITE_AFTER_WRITE kommen nur von den Poison-Löschungen selbst, ohne Poison 0). Ohne `efbWhole` (wie ein Adreno jetzt
+  zeichnet): r10c/r10e mit Zwischenbildern an/aus, Teilflächen an und `RE4_GX_VK_PART=0`: 0 Meldungen, Bilder gleich
+  den Läufen davor (r10c 60 Durchgänge, 36 auf einer Teilfläche, gegen 51 ganze). gx_gl_check (vk-Build) 0 Fehler,
+  NDK-Build beider ABIs, Gradle-Unit-Tests, Lint. Nicht getestet: auf einem Adreno (ob die Blöcke weg sind, ob der
+  Treiber 0.615 solche Zeichnungen wirklich aus LRZ nimmt, ob OpenGL ES dort Blöcke zeigt, die Kosten dort).
+- **Schnellwechsel im Boot** (Nutzermeldung über den Koordinator, 04.12.2026: im Boot auf dem See steht Leon nach einem
+  Waffenwechsel per Steuerkreuz auf, läuft frei über das Wasser und kommt nicht mehr ins Boot). Am PC mit dem alten
+  Stand nachgestellt (Debug-Start r10b, Leon neben dem Boot, A steigt ein: Leons Ablauf 0/15 = `pl_R1_Boat`): jeder
+  Weg in den Schnellwechsel (Anfrage weiter/zurück wie die belegten Tasten, die 3. Waffe wie Taste 3, Steuerkreuz
+  rechts) setzt ihn auf 0/0, der Stick lässt ihn übers Wasser laufen. Ursache: `switchTask` setzt Leons Ablauf auf den
+  Anfang (`r_no_1 = r_no_2 = r_no_3 = 0`); im Boot (Ablauf 0xF) heißt das aufstehen. Das Boot (Gegner 0x0F) bleibt in
+  seinem Fahrzustand 1/1, und nur sein Wartezustand 1/0 prüft das Einsteigen (`pl0fRideActEvtCk`), also kein Weg
+  zurück. Der Koffer des Spiels setzt den Ablauf nicht zurück und legt im Boot die Waffe weg (`SubScreenExit`:
+  `ItemMgr.arm(0)`). Genauso getroffen: geduckt in niedrigen Durchgängen (Ablauf 0x11 `pl_R1_Crouch`, r107 Bereich
+  „stoop“: 0/17 → 0/0, er stand im Durchgang auf). Jetzt (`quick_weapon.cpp` `allowed`): kein Schnellwechsel, solange
+  `STA_PL_BOAT` gesetzt ist oder Leons Ablauf 0xF oder 0x11 ist („not now (in the boat or crouched in a low
+  passage)“); das Steuerkreuz bleibt dort dem Spiel, wie in den anderen abgelehnten Lagen. Die übrigen Lagen, in denen
+  der Koffer aufgeht (`cPlayer::subScrCheck`: Ablauf 0..4 und 6), sind zu Fuß; alle anderen (Leiter, Fenster,
+  Geschütz, Tragen, Ereignisse) lehnte der Schnellwechsel schon ab; Jetski (r333) schon im alten Stand abgelehnt („the
+  game holds the keys or the player“), Lore (r21b) und Aufzug sind zu Fuß. Ein Spielstand im festgefahrenen Zustand
+  ist nicht kaputt: Leons Ablauf und das Boot werden beim Laden neu angelegt (alter Stand: im Zustand gespeichert,
+  geladen steht Leon an der gespeicherten Stelle, das Boot wartet wieder an seinem Platz (1/0), neben ihm steigt A
+  ein, 0/15). Ein früherer Spielstand hilft also auch.
+- Tests (WSL `~/p126/qwb-*`, `~/p126/qwsave-old`, `~/p116/qw-base-*`; i686 -O2, Kern 0 Fehler, Runtime- und
+  Core-Test 0 Fehler): r10b neu: 3 Anfragen, 2 Gauge-Berührungen, 2 Mausrad-Rasten abgelehnt, Steuerkreuz rechts/links
+  beim Spiel, Leon bleibt 0/15, der Stick fährt das Boot mit ihm (Boot 1/1, wandert mit). r107 geduckt neu:
+  Steuerkreuz beim Spiel, Anfrage abgelehnt, bleibt 0/17. Zu Fuß r100 (Anfragen, Steuerkreuz, Gauge, gleiche Folge wie
+  1.1.7): alter und neuer Stand gleich, 9 Wechsel (TMP, Schrotflinte, TMP, Schrotflinte, Gewehr, Schrotflinte, Gewehr,
+  Handfeuerwaffe, Gewehr) in denselben Bildern, 1 Ablehnung („no such place in the order“). Nicht getestet: r10b nach
+  dem Kampf gegen Del Lago und der Kampf selbst (dieselbe Prüfung auf Ablauf und Flag, unabhängig vom Raum), ein
+  Gerät. Windows (`origin/windows` 82538082) und OUYA (`origin/ouya-potatomode` 01b809c2) haben denselben alten
+  `quick_weapon.cpp`, also denselben Fehler; dort nicht geändert.
+
 ## 1.2.5 (ab 03.12.2026, Branch `workthread-125` auf 1.2.4 = d2a6f8ac)
 
 versionName 1.2.5, versionCode 138, Releasetext `port/android-decomp/docs/releases/v1.2.5.md`. Arbeitsthread wie 1.2.4

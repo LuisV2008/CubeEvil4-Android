@@ -832,6 +832,13 @@ using FrameTimestamps = EGLBoolean (*)(EGLDisplay, EGLSurface, std::uint64_t, EG
 using TimestampSupported = EGLBoolean (*)(EGLDisplay, EGLSurface, EGLint);
 constexpr std::int64_t kPending = -2;  // EGL_TIMESTAMP_PENDING_ANDROID
 std::atomic<int> every{1};             // the app's: the picture drawn at every n-th vsync
+// (1.2.6) the steady 30 (drawGx: thirtyMode): what the picture presented now is: 0 as before, kThirtyNew a new game
+// picture asked for its vsync on the two-vsync grid (PresentPacer::Target's `thirty`), kThirtyAgain the last one again
+// (OpenGL ES after 2.5 vsyncs without a game picture: GLSurfaceView swaps after every drawing; no time asked for it;
+// Vulkan presents nothing again then)
+constexpr int kThirtyNew = 1, kThirtyAgain = 2;
+std::atomic<int> thirty{0};
+unsigned vkOnChain = 0;  // Vulkan: presents on the swapchain so far (the first of a new one is never left out)
 re4gx::PresentPacer pacer;
 re4gx::PictureCadence shownCadence;
 bool probed = false;
@@ -976,7 +983,8 @@ void beforeSwap(long long began, bool active, unsigned dropped) {
     shownCadence = re4gx::PictureCadence();
     pacer.Reset();
   }
-  if (!stamps && n >= 2 && nextFrameId && frameTimestamps && stampsSurface == surface) {
+  const int kind = thirty.load();
+  if (!stamps && (n >= 2 || kind != 0) && nextFrameId && frameTimestamps && stampsSurface == surface) {
     stamps = eglSurfaceAttrib(display, surface, EGL_TIMESTAMPS_ANDROID, EGL_TRUE) == EGL_TRUE;
     if (!stamps) {
       nextFrameId = nullptr;  // (not for this surface: no further tries)
@@ -986,15 +994,17 @@ void beforeSwap(long long began, bool active, unsigned dropped) {
   collect(display, surface);
   noteBehind(began, dropped);
   long long target = 0;
-  if (presentationTime && optEvenPacing.load()) {
-    const long long asked = pacer.Target(began, displayVsyncPeriod.load(), active ? n : 1);
+  if (presentationTime && optEvenPacing.load() && kind != kThirtyAgain) {
+    const long long asked = kind == kThirtyNew ? pacer.Target(began, displayVsyncPeriod.load(), 2, true)
+                                               : pacer.Target(began, displayVsyncPeriod.load(), active ? n : 1);
     if (asked > 0 && presentationTime(display, surface, asked) == EGL_TRUE)
       target = asked + pacer.period / 2;
     if (asked > 0 && pacer.asked == 1)
-      LOG("screen pacing: each picture asked for its vsync, %d after its drawing's (every %d vsyncs at %.1f Hz)",
-          pacer.latency, pacer.every, pacer.period > 0 ? 1e9 / pacer.period : 0.0);
+      LOG("screen pacing: each picture asked for its vsync, %d after its drawing's (every %d vsyncs at %.1f Hz%s)",
+          pacer.latency, pacer.every, pacer.period > 0 ? 1e9 / pacer.period : 0.0,
+          kind == kThirtyNew ? ", the game's 30 a second" : "");
   }
-  if (stamps && pending < kRing) {
+  if (stamps && pending < kRing && kind != kThirtyAgain) {  // (1.2.6: a picture again is no picture for the line)
     std::uint64_t id = 0;
     if (nextFrameId(display, surface, &id) == EGL_TRUE)
       ring[pending++] = {id, target, 0};
@@ -1039,6 +1049,7 @@ long long vkHook(void *, std::uint32_t id, const re4gx::GxShownPicture *shown, i
     // a new swapchain: the numbers of the old one are gone, the rhythm anew (as GLES at a new surface)
     vkSwapchain = swapchain;
     vkPending = 0;
+    vkOnChain = 0;
     lastShown = 0;
     shownCadence = re4gx::PictureCadence();
     pacer.Reset();
@@ -1062,7 +1073,7 @@ long long vkHook(void *, std::uint32_t id, const re4gx::GxShownPicture *shown, i
       pacer.Outcome(target, done, shown[i].actual);
     // the screen's own intervals, as OpenGL ES's (only on a screen faster than 60 Hz, where the app draws at every
     // n-th vsync)
-    if (n >= 2 && shown[i].actual > 0)
+    if ((n >= 2 || thirty.load() != 0) && shown[i].actual > 0)
       noteShown(shown[i].actual);
   }
   // (a present whose time never comes back: gone after 40 presents)
@@ -1073,14 +1084,18 @@ long long vkHook(void *, std::uint32_t id, const re4gx::GxShownPicture *shown, i
   vkPending = kept;
   noteBehind(vkBegan, vkDropped);
   long long want = 0, target = 0;
-  if (!vkOff && optEvenPacing.load()) {
-    const long long asked = pacer.Target(vkBegan, period, vkActive ? n : 1);
+  const int kind = thirty.load();
+  vkOnChain++;
+  if (!vkOff && optEvenPacing.load() && kind != kThirtyAgain) {
+    const long long asked = kind == kThirtyNew ? pacer.Target(vkBegan, period, 2, true)
+                                               : pacer.Target(vkBegan, period, vkActive ? n : 1);
     if (asked > 0) {
       want = asked;
       target = asked + pacer.period / 2;
       if (pacer.asked == 1)
         LOG("screen pacing: each picture asked for its vsync, %d after its drawing's (every %d vsyncs at %.1f Hz, "
-            "Vulkan)", pacer.latency, pacer.every, pacer.period > 0 ? 1e9 / pacer.period : 0.0);
+            "Vulkan%s)", pacer.latency, pacer.every, pacer.period > 0 ? 1e9 / pacer.period : 0.0,
+            kind == kThirtyNew ? ", the game's 30 a second" : "");
     }
   }
   if (vkPending == kRing)
@@ -2350,7 +2365,87 @@ void levelBenchTick(std::chrono::steady_clock::time_point now, bool chunk, unsig
   }
 }
 
+// (1.2.6, the steady 30; a user's Galaxy S10e, Exynos 9820, 30 FPS on its 60 Hz screen: "feels like 15-25 FPS", 30-43 %
+// of the new pictures one or three vsyncs long while the core's came evenly; the PC model
+// reports/30fps-pacing-2026-12-04/pace30.py) At 30 game pictures a second the render loop showed the last picture again
+// at every free vsync; Vulkan's queue held such a repeat (vkQueuePresent blocked 13-14 ms), and a new picture ready then
+// went a vsync later, the next one a vsync early. Now, at 30 game pictures a second (60 FPS off) on a screen near 60 Hz
+// with "Even frame pacing" and the screen's present times there (Vulkan VK_GOOGLE_display_timing, OpenGL ES
+// EGL_ANDROID_presentation_time): each new game picture asks for its vsync on a grid of two (PresentPacer's `thirty`: 3
+// vsyncs after its drawing's, 2 to 4 as the pictures come), and no picture is shown again in between: Vulkan presents
+// nothing then (the screen keeps the last picture), OpenGL ES (GLSurfaceView swaps after every drawing) waits for the
+// game's next picture before it draws (CoreBridge.draw; a picture again only when none came for 2.5 vsyncs, without a
+// time: an untimed one queued behind a timed picture would have Android drop the timed one and show its copy early).
+// PictureHold (it only held a picture that came a vsync early) rests meanwhile. Only while the game sends its pictures
+// (not while the app's menu pauses it, nor 0.1 s after its last one: loading, its own pauses; there every vsync shows
+// the picture as before, so the menu's changes show at once), not in photo mode, not while the present times stand
+// aside (a device behind). RE4_GX_THIRTY=0: as until 1.2.5 (the comparison).
+// (1.2.6, second round: the same S10e user, "Even frame pacing" on and Frame skip off: 22-26 game pictures a second, the
+// game slower) Not while its guard rests (re4gx::SteadyThirtyGuard, thirtyRest): the renderer behind the game (drawGx:
+// the next chunk there already at a new picture) or PresentPacer stepped aside while it ran; each picture then comes as
+// soon as possible, as without it, so the steady 30 never leaves the game slower than without it.
+re4gx::SteadyThirtyGuard thirtyGuard;
+
+// (1.2.6, second round) The steady 30 rests (thirtyGuard) from `nowNs` (the steady clock) on; `why` for the log.
+void thirtyRest(long long nowNs, bool late, const char *why) {
+  const long long rest = thirtyGuard.StepAside(nowNs, late);
+  static unsigned lines;
+  if (++lines <= 40 || thirtyGuard.asides % 100 == 0)
+    LOG("picture pacing: the steady 30 rests for %lld s (%s); each picture at the next free vsync meanwhile (%u times "
+        "so far: %u behind the game, %u late)",
+        rest / 1000000000LL, why, thirtyGuard.asides, thirtyGuard.behind, thirtyGuard.late);
+}
+
+bool thirtyMode(bool smoothOn, double nowSec) {
+  static const bool off = std::getenv("RE4_GX_THIRTY") && *std::getenv("RE4_GX_THIRTY") == '0';
+  static bool wasOn = false;
+  static unsigned pacerAsides = 0;
+  const long long nowNs = static_cast<long long>(nowSec * 1e9);
+  // PresentPacer stepped aside while the steady 30 ran (pictures late even 4 vsyncs after their drawing, or chunks Frame
+  // skip left out): its own rest would end at the next picture shown the usual way (Target's Reset), the guard's stays
+  if (present::pacer.asides != pacerAsides) {
+    pacerAsides = present::pacer.asides;
+    if (wasOn)
+      thirtyRest(nowNs, true, "pictures late against the times asked, or chunks left out");
+  }
+  bool on = !(off || !gx || !optEvenPacing.load() || smoothOn || chunkRate.Sixty(nowSec) ||
+              present::every.load() != 1 || photoOn.load() || corePaused.load() || nowSec - chunkRate.Last() > 0.1 ||
+              present::pacer.Aside() || thirtyGuard.Aside(nowNs) ||
+              !re4gx::PresentPacer::FitsThirty(displayVsyncPeriod.load()));
+  if (on)
+    on = gx->Api() == re4gx::GxApi::kVulkan ? gx->PresentTimes() && !present::vkOff
+                                            : present::presentationTime != nullptr;
+  wasOn = on;
+  if (on)
+    thirtyGuard.Running(nowNs);
+  return on;
+}
+
+// (1.2.6) The steady 30 and no new picture yet: wait for the core's next one (taken ahead, drawn at once as skipNext),
+// at most `vsyncs` vsync periods; Vulkan 1 (up to the next vsync: its loop presents nothing meanwhile, so nothing else
+// paces it), OpenGL ES 2.5 before its drawing (CoreBridge.draw).
+void waitForPicture(double vsyncs) {
+  if (!api.gxAcquire)
+    return;
+  const long long period = displayVsyncPeriod.load(), at = displayVsyncAt.load();
+  const auto start = std::chrono::steady_clock::now();
+  const long long nowNs = std::chrono::duration_cast<std::chrono::nanoseconds>(start.time_since_epoch()).count();
+  long long wait = period > 0 ? static_cast<long long>(vsyncs * period) : 4000000LL;
+  if (vsyncs <= 1.0 && period > 0 && at > 0 && nowNs >= at)
+    wait = std::min(wait, at + ((nowNs - at) / period + 1) * period - nowNs);
+  const auto until = start + std::chrono::nanoseconds(std::min(wait, 50000000LL));
+  while (!skipNext && std::chrono::steady_clock::now() < until) {
+    if (const Re4GxChunk *c = api.gxAcquire()) {
+      skipNext = c;
+      autoNote(c, false);
+      break;
+    }
+    std::this_thread::sleep_for(std::chrono::milliseconds(1));
+  }
+}
+
 bool drawGx() {
+  present::thirty.store(0);  // (1.2.6: set again below when this drawing reaches its present; an early return: none)
   if (gxMode < 0) {
     const char *view = getenv("RE4_VIEW");
     gxMode = (view && std::string(view) == "bridge") || !api.gxAcquire ? 0 : 1;
@@ -2793,8 +2888,21 @@ bool drawGx() {
   // one (that one came late) waits for the next vsync, so every picture shows for two. Only at 30 game pictures a
   // second without 60 FPS on a screen near 60 Hz (since 1.0.0 also near 90 Hz: three vsyncs a picture, one ready after
   // one or two waits one), and only while the render thread keeps up; never twice for a chunk (skipNext draws it at
-  // the next refresh).
-  if (chunk && fresh && !smoothOn) {
+  // the next refresh). (1.2.6: not in the steady 30, thirtyMode: there each picture asks for its vsync)
+  bool thirtyNow = thirtyMode(smoothOn, std::chrono::duration<double>(now.time_since_epoch()).count());
+  {
+    static int thirtyWas = -1;
+    if (thirtyNow != (thirtyWas == 1)) {
+      static unsigned lines;
+      if (thirtyWas >= 0 && ++lines <= 40)
+        LOG("picture pacing: the steady 30 %s", thirtyNow
+            ? "on (each new picture asked for its vsync on a grid of two, no picture again in between)"
+            : "off (each picture at the next free vsync as before)");
+      thirtyWas = thirtyNow ? 1 : 0;
+    }
+  }
+  bool drewNew = false;  // (1.2.6) this drawing made a new picture
+  if (chunk && fresh && !smoothOn && !thirtyNow) {
     const long long nowNs = std::chrono::duration_cast<std::chrono::nanoseconds>(now.time_since_epoch()).count();
     const long long at = displayVsyncAt.load(), period = displayVsyncPeriod.load();
     const double nowSec = std::chrono::duration<double>(now.time_since_epoch()).count();
@@ -2812,13 +2920,21 @@ bool drawGx() {
   // wait for the renderer (Retroid 26.10.2026: 17-19, with the stalls of the blended vertices 3-5
   // game pictures a second). With Frame skip the chunk is also not drawn (its state and textures are
   // applied, GxRenderer::Skip) and the next one drawn at once: the game keeps its pace instead of
-  // waiting for a slow GPU. Not while a graphics capture is on its way.
+  // waiting for a slow GPU. Not while a graphics capture is on its way. (1.2.6, second round) In the steady 30 too: there
+  // a new picture comes two vsyncs after the last at the soonest, so a renderer behind never catches up and the game
+  // would wait for it (the S10e: 22-26 game pictures a second); behind, it rests (thirtyRest), this picture and the
+  // next come as soon as possible.
   bool behind = false;
-  if (chunk && !deferred && (skipNow() || smoothOn) && !gxDumpWanted && !gxDumpSeriesLeft &&
+  if (chunk && !deferred && (skipNow() || smoothOn || thirtyNow) && !gxDumpWanted && !gxDumpSeriesLeft &&
       !gxHitShotsLeft && !gxHitSeriesPending) {
     if (const Re4GxChunk *next = api.gxAcquire()) {
       behind = true;
       autoNote(next, smoothOn);
+      if (thirtyNow) {
+        thirtyRest(std::chrono::duration_cast<std::chrono::nanoseconds>(now.time_since_epoch()).count(), false,
+                   "the renderer behind the game: its next picture was there already");
+        thirtyNow = false;
+      }
       // (Frame skip and 60 FPS are one or the other, CoreMenu; with both set, 60 FPS wins)
       if (skipNow() && !smoothOn && gx->CanSkip(*chunk, *next)) {
         gx->Skip(*chunk);
@@ -2943,12 +3059,14 @@ bool drawGx() {
         smoothPrev = nullptr;
         smoothNext = chunk;
         picturesMade++;
+        drewNew = true;
         NotePicture();
       }
     }
     if (!between) {
       gx->Run(*chunk);
       picturesMade++;
+      drewNew = true;
       NotePicture();
       if (smoothPrev) {
         api.gxRelease(smoothPrev);
@@ -3422,6 +3540,14 @@ bool drawGx() {
     if (!minimapBuild(mapFormat, xh, xfbWide, &map))
       map = re4gx::GxOverlay();  // (none this picture)
     gx->SetOverlay(map);
+  }
+  // (1.2.6) the steady 30 (thirtyMode): a new picture asks for its vsync on the grid; without one Vulkan presents
+  // nothing (the screen keeps the last picture; the first on a new swapchain always), OpenGL ES (no game picture for
+  // 2.5 vsyncs) swaps it again without a time
+  present::thirty.store(!thirtyNow ? 0 : drewNew ? present::kThirtyNew : present::kThirtyAgain);
+  if (thirtyNow && !drewNew && gx->Api() == re4gx::GxApi::kVulkan && present::vkOnChain > 0) {
+    waitForPicture(1.0);
+    return true;
   }
   if (format == 5) {
     // "Native": the shown rows over the box (whole screen, or the 16:9 box for a menu, the scope, a movie)
@@ -4059,6 +4185,10 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_draw(JNIEnv 
                              ? 0.0
                              : std::chrono::duration<double>(now - lastDraw).count();
   lastDraw = now;
+  // (1.2.6) OpenGL ES in the steady 30 (the last drawing's, drawGx thirtyMode): no picture again behind the timed new
+  // one; wait for the game's next picture first (2.5 vsyncs at most)
+  if (!gxVulkan() && present::thirty.load() != 0 && !skipNext)
+    waitForPicture(2.5);
   // the vsync this drawing began at (the beat asked for it there; PresentPacer keeps it on the beat's grid)
   const long long began = displayVsyncAt.load();
   if (gxVulkan()) {

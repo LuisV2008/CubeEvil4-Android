@@ -251,6 +251,11 @@ struct PresentPacer {
     return frame >= 16529000LL && frame <= 16695000LL;
   }
 
+  // (1.2.6, the steady 30: a user's Galaxy S10e, 30 FPS on its 60 Hz screen, "feels like 15-25 FPS", 30-43 % of the
+  // pictures one or three vsyncs long) a screen of a 60th of a second, where the game's 30 pictures a second are two
+  // vsyncs each (59.94 .. 60.5 Hz: the game's retraces follow such a screen, runtime/vi.cpp)
+  static bool FitsThirty(long long period) { return period >= 16529000LL && period <= 16695000LL; }
+
   void Reset() {
     latency = every = 0;
     period = lastBase = lastTarget = 0;
@@ -261,8 +266,10 @@ struct PresentPacer {
 
   // The time to ask for (ns, the clock of the vsyncs) for the picture drawn now: `vsync` the latest vsync when its
   // drawing began; 0: none (the screen does not fit, or a gap: the grid starts anew at the next picture).
-  long long Target(long long vsync, long long periodNs, int everyNow) {
-    if (!Fits(periodNs, everyNow) || vsync <= 0) {
+  // `thirty` (1.2.6): a new game picture of 30 a second on a ~60 Hz screen, its grid two vsyncs (`everyNow` 2, the
+  // render loop draws at any vsync; core_mode.cpp present::kThirtyNew), the latency from 3 vsyncs, 2 to 4 as below.
+  long long Target(long long vsync, long long periodNs, int everyNow, bool thirty = false) {
+    if (!(thirty ? everyNow == 2 && FitsThirty(periodNs) : Fits(periodNs, everyNow)) || vsync <= 0) {
       if (latency)
         Reset();
       return 0;
@@ -338,6 +345,52 @@ struct PresentPacer {
     }
     frames = late = 0;
     minSpare = -1;
+  }
+};
+
+// (1.2.6, second round: the same Galaxy S10e user with "Even frame pacing" on and Frame skip off: "the game slows down
+// and shows between 22 and 26 fps", without it the speed was right) The steady 30 (core_mode.cpp thirtyMode) shows a
+// new picture at most every two vsyncs, so a render loop that falls behind the game can never catch up there: the
+// chunks it has not taken stay in the core's four slots, and once they are full the game waits for the renderer and
+// runs slower. On the S10e most likely a present with a time asked held the render thread until its own picture was on
+// the screen (the PC loop model, tools/test_gx_gl.cpp TestSteadyThirtyGuard, gives his numbers so; without a log of it
+// not proven), and nothing noticed it: PresentPacer only steps
+// aside when pictures come late against their times (these came on time, only too far apart) or when the renderer
+// drops chunks (Frame skip), and its Reset at the next picture shown the usual way (a 60 Hz screen does not fit
+// Target's `every` 1) cleared that step aside at once. This guard is the steady 30's own: behind the game (the next
+// chunk there already when a new picture is drawn) or PresentPacer stepped aside while it ran, it rests, and each
+// picture comes as soon as possible again (as until 1.2.5: the render loop draws at every free vsync and catches up),
+// first for 30 s, then 60, 120 and at most 240 s after each further time; after 5 minutes of the steady 30 without one,
+// 30 s again. Times in ns of the steady clock.
+struct SteadyThirtyGuard {
+  static constexpr long long kAsideNs = 30000000000LL;    // the first rest
+  static constexpr long long kCleanNs = 300000000000LL;   // running this long without a rest: the next one short again
+  static constexpr unsigned kMaxDoublings = 3;            // 30 s, 60, 120, 240 at most
+  long long until = 0;    // resting until (0: never rested)
+  long long onSince = 0;  // the steady 30 ran since (0: not since the last rest)
+  unsigned streak = 0;    // rests in a row (each one doubles the next)
+  unsigned asides = 0, behind = 0, late = 0;
+
+  bool Aside(long long now) const { return until > 0 && now < until; }
+
+  // The steady 30 ran at `now` (a new picture asked for its vsync on the grid).
+  void Running(long long now) {
+    if (!onSince)
+      onSince = now;
+    else if (streak && now - onSince >= kCleanNs)
+      streak = 0;
+  }
+
+  // Rest from `now` on; `lateToo`: PresentPacer stepped aside (pictures late against their times), else the renderer was
+  // behind the game. Returns the rest in ns.
+  long long StepAside(long long now, bool lateToo) {
+    const long long rest = kAsideNs << std::min(streak, kMaxDoublings);
+    until = now + rest;
+    streak++;
+    asides++;
+    (lateToo ? late : behind)++;
+    onSince = 0;
+    return rest;
   }
 };
 

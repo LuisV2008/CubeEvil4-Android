@@ -2013,9 +2013,11 @@ struct PresentRun {
 // pipeline), and the pacer learns when it was ready only from what the swapchain tells (the time shown, the earliest
 // possible, the margin; its calculation as in Android's swapchain.cpp TimingInfo::calculate) through VkReadyFor.
 // `estimateOff` counts the pictures shown at their vsync whose spare time came out more than 0.1 ms off.
+// `thirty` (1.2.6): the steady 30, the game's 30 pictures a second on a 60 Hz screen (59.94 Hz), each new picture asked
+// on PresentPacer's grid of two (Target's `thirty`) instead of 60 a second on 120 Hz.
 static PresentRun PresentSim(bool pace, double from, double to, int pictures, unsigned seed = 4711, bool vulkan = false,
-                             unsigned *estimateOff = nullptr, long long latchLead = 2000000LL) {
-  const long long period = 8302889;  // 120.44 Hz, the report's
+                             unsigned *estimateOff = nullptr, long long latchLead = 2000000LL, bool thirty = false) {
+  const long long period = thirty ? 16683333 : 8302889;  // 59.94 Hz; 120.44 Hz, the report's
   const long long start = 2000000000LL;
   re4gx::PresentPacer pacer;
   struct Shot {
@@ -2029,7 +2031,7 @@ static PresentRun PresentSim(bool pace, double from, double to, int pictures, un
     // now and then the drawing begins a vsync late: the latest vsync it sees is the one after its own
     const long long began = (seed >> 24) % 23 == 0 ? grid + period : grid;
     const long long done = grid + static_cast<long long>(r * period);
-    long long asked = pace ? pacer.Target(began, period, 2) : 0;
+    long long asked = pace ? pacer.Target(began, period, 2, thirty) : 0;
     long long earliest = vulkan ? done + latchLead : done + 2000000LL;
     if (asked > 0)
       earliest = std::max(earliest, asked);
@@ -2074,7 +2076,7 @@ static PresentRun PresentSim(bool pace, double from, double to, int pictures, un
   unsigned two = 0, intervals = 0;
   for (std::size_t i = 0; i < shownAt.size(); i++) {
     std::string line;
-    if (cadence.Note(shownAt[i], period, 120.44, &line))
+    if (cadence.Note(shownAt[i], period, thirty ? 59.94 : 120.44, &line))
       out.line = line;
     if (i > 0) {
       intervals++;
@@ -2408,6 +2410,280 @@ void TestSoftAlpha(re4gx::GxApi api, const char *tag) {
             (std::string("soft alpha test (") + tag + "): with 1 sample (and OpenGL ES) the hard edge").c_str());
     r.Release();
   }
+}
+
+// 1.2.6, the steady 30 (core_mode.cpp thirtyMode; a user's Galaxy S10e at 30 FPS on 60 Hz: 30-43 % of the pictures one
+// or three vsyncs long, "feels like 15-25 FPS"): the game's 30 pictures a second on a 60 Hz screen, each asked for its
+// vsync on a grid of two, OpenGL ES and Vulkan
+void TestPresentPacerThirty() {
+  const long long sixty = 16683333LL;
+  re4gx::PresentPacer p;
+  const long long v = 3000000000LL;
+  Check(p.Target(v, sixty, 1) == 0 && p.Target(v, sixty, 2) == 0,
+        "steady 30: a 60 Hz screen without it asks for nothing (as until 1.2.5)");
+  Check(p.Target(v, sixty, 2, true) == v + 3 * sixty - sixty / 2 && p.latency == 3,
+        "steady 30: the first picture asks for 3 vsyncs after its drawing's");
+  // a drawing a vsync late keeps its slot of the grid; the targets two vsyncs apart
+  const long long t1 = p.Target(v + 2 * sixty, sixty, 2, true), t2 = p.Target(v + 5 * sixty, sixty, 2, true);
+  Check(t1 == v + 5 * sixty - sixty / 2 && t2 == t1 + 2 * sixty, "steady 30: a late drawing stays on the grid of two");
+  Check(re4gx::PresentPacer().Target(v, 11111111LL, 2, true) == 0 && re4gx::PresentPacer().Target(v, 8333333LL, 2, true) == 0,
+        "steady 30: only on a screen near 60 Hz (not 90, not 120)");
+  Check(re4gx::PresentPacer::FitsThirty(16666667LL) && re4gx::PresentPacer::FitsThirty(16683333LL) &&
+            !re4gx::PresentPacer::FitsThirty(16949153LL) && !re4gx::PresentPacer::FitsThirty(11111111LL),
+        "steady 30: 59.94 and 60 Hz fit, 59 and 90 Hz not");
+  // the report's load: done 1.3 .. 2.3 vsyncs after the game picture's vsync (render thread 9 ms, GPU 15-25 ms)
+  const PresentRun before = PresentSim(false, 1.3, 2.3, 1300, 4711, false, nullptr, 2000000LL, true);
+  const PresentRun after = PresentSim(true, 1.3, 2.3, 1300, 4711, false, nullptr, 2000000LL, true);
+  const PresentRun afterVk = PresentSim(true, 1.3, 2.3, 1300, 4711, true, nullptr, 2000000LL, true);
+  std::fprintf(stderr, "  steady 30 off: %s (%d %% at 2 vsyncs)\n  steady 30 on:  %s (%d %% at 2 vsyncs, latency %d, "
+               "%.2f vsyncs to the screen), Vulkan %d %%\n", before.line.c_str(), before.twoShare, after.line.c_str(),
+               after.twoShare, after.latency, after.delay, afterVk.twoShare);
+  Check(before.twoShare < 70, "steady 30: without it the pictures show 1 and 3 vsyncs in turn (the report's pattern)");
+  Check(after.twoShare >= 97 && after.dropped == 0 && after.shown == 1300 && afterVk.twoShare >= 97 &&
+            afterVk.dropped == 0,
+        "steady 30: at least 97 % of the pictures 2 vsyncs, none lost (OpenGL ES and Vulkan)");
+  // clocks down (done 2.5 .. 3.4 vsyncs after): one vsync more, the rhythm holds
+  const PresentRun slow = PresentSim(true, 2.5, 3.4, 1300, 4711, false, nullptr, 2000000LL, true);
+  std::fprintf(stderr, "  steady 30, slower GPU: %s (%d %% at 2 vsyncs, latency %d, %u up)\n", slow.line.c_str(),
+               slow.twoShare, slow.latency, slow.ups);
+  Check(slow.latency == 4 && slow.twoShare >= 90 && slow.dropped == 0, "steady 30: a slower GPU: one vsync more");
+}
+
+// 1.2.6, second round (the S10e user with "Even frame pacing" on and Frame skip off: "the game slows down and shows between
+// 22 and 26 fps", without it the speed was right): the whole loop at 30 game pictures a second on a 59.94 Hz screen.
+// The game: a frame at a retrace (1 ms after a vsync) every two, its chunk ready `build` ms later, in one of the core's 4
+// slots (gx_decode.cpp kSlots: a chunk begins only when the one 4 before it was given back; else the game waits for the
+// renderer and its frame starts at the retrace after). The render loop as core_mode.cpp drawGx: the steady 30 (asks
+// PresentPacer's `thirty` times, presents nothing without a new picture and waits for the next chunk) or each picture at
+// the next free vsync, the last one again when none is new (1.2.5); the chunk given back after its drawing (`cpu` ms),
+// the GPU after it (`gpu` ms). A present blocks until the picture before it is on the screen (Vulkan on the S10e:
+// "present 14 ms" in the 1.2.4 report); `ownTimed`: one with a time asked until its own is (how 1.2.6 slowed the game on
+// the PC, his numbers). The screen: at each vsync the first picture queued that was done 2 ms before and is due.
+// `mode`: 0 1.2.5, 1 1.2.6 as built (no guard: PresentPacer's rest ends at the next picture shown the usual way), 2 with
+// SteadyThirtyGuard (behind: the next chunk there at a new picture; PresentPacer's rest kept).
+struct ThirtyLoopRun {
+  double gameRate = 0.0;    // chunks the game made a second
+  unsigned vsyncs[5] = {};  // new pictures 1, 2, 3, 4+ vsyncs after the last one
+  int twoShare = 0;         // % of them two vsyncs
+  int thirtyShare = 0;      // % of the new pictures drawn in the steady 30
+  unsigned gameWaits = 0;   // frames the game waited for a slot
+  unsigned rests = 0;       // the guard's
+  int latency = 0;
+};
+
+static ThirtyLoopRun ThirtyLoop(int mode, double gpuFrom, double gpuTo, bool ownTimed, double cpuFrom = 7.0,
+                                double cpuTo = 11.0, double seconds = 120.0, unsigned seed = 4711) {
+  const long long P = 16683333LL, MS = 1000000LL, start = 1000000000LL;
+  const long long end = start + static_cast<long long>(seconds * 1e9);
+  auto uni = [&seed](double lo, double hi) {
+    seed = seed * 1103515245u + 12345u;
+    return lo + (hi - lo) * ((seed >> 8) & 0xFFFF) / 65535.0;
+  };
+  re4gx::PresentPacer pacer;
+  re4gx::SteadyThirtyGuard guard;
+  struct Chunk {
+    long long ready, back;  // ready for the renderer; given back (-1: not yet)
+  };
+  std::vector<Chunk> chunks;
+  ThirtyLoopRun out;
+  long long frameAt = start + MS;
+  // the game makes its chunks up to `until` as its slots let it
+  auto make = [&](long long until) {
+    while (true) {
+      const std::size_t k = chunks.size();
+      long long begin = frameAt;
+      if (k >= 4) {
+        const long long back = chunks[k - 4].back;
+        if (back < 0)
+          return;
+        if (back > begin) {
+          out.gameWaits++;
+          begin = start + MS + ((back - start - MS + P - 1) / P) * P;
+        }
+      }
+      if (begin > until)
+        return;
+      chunks.push_back({begin + static_cast<long long>(uni(6.0, 12.0) * MS), -1});
+      frameAt = begin + 2 * P;
+    }
+  };
+  struct Picture {
+    long long done, asked;
+    bool fresh;
+  };
+  std::vector<Picture> queue;
+  std::vector<long long> shown;
+  long long vsync = start, lastLatch = 0, t = start, gpuFree = start, lastChunk = 0;
+  std::size_t nextTake = 0;
+  int skipNext = -1;
+  unsigned fresh = 0, steady = 0, pacerAsides = 0;
+  bool wasOn = false;
+  auto latch = [&](long long until) {
+    while (vsync <= until) {
+      make(vsync);
+      if (!queue.empty() && queue.front().done <= vsync - 2 * MS &&
+          (queue.front().asked <= 0 || vsync >= queue.front().asked)) {
+        if (queue.front().fresh)
+          shown.push_back(vsync);
+        if (queue.front().asked > 0)
+          pacer.Outcome(queue.front().asked + P / 2, queue.front().done, vsync);
+        lastLatch = vsync;
+        queue.erase(queue.begin());
+      }
+      vsync += P;
+    }
+    make(until);
+  };
+  auto take = [&](long long now) {
+    make(now);
+    return nextTake < chunks.size() && chunks[nextTake].ready <= now ? static_cast<int>(nextTake++) : -1;
+  };
+  while (t < end) {
+    latch(t);
+    if (mode == 2 && pacer.asides != pacerAsides) {
+      pacerAsides = pacer.asides;
+      if (wasOn)
+        guard.StepAside(t, true);
+    }
+    bool thirty = mode != 0 && lastChunk > 0 && t - lastChunk < 100 * MS && !pacer.Aside() &&
+                  !(mode == 2 && guard.Aside(t));
+    wasOn = thirty;
+    int chunk = skipNext >= 0 ? skipNext : take(t);
+    if (chunk == skipNext)
+      skipNext = -1;
+    if (thirty && chunk < 0) {
+      // nothing presented: wait for the next chunk, up to the next vsync (waitForPicture)
+      make(t + 2 * P);
+      long long until = vsync;
+      if (nextTake < chunks.size())
+        until = std::min(until, std::max(t + MS, chunks[nextTake].ready));
+      t = std::max(t + MS / 2, until);
+      continue;
+    }
+    if (thirty && mode == 2) {
+      const int next = take(t);
+      if (next >= 0) {
+        guard.StepAside(t, false);
+        skipNext = next;
+        thirty = false;
+      }
+    }
+    const long long began = start + ((t - start) / P) * P;
+    if (chunk >= 0) {
+      lastChunk = t;
+      t += static_cast<long long>(uni(cpuFrom, cpuTo) * MS);
+      chunks[chunk].back = t;
+      gpuFree = std::max(gpuFree, t) + static_cast<long long>(uni(gpuFrom, gpuTo) * MS);
+      fresh++;
+      steady += thirty ? 1 : 0;
+    } else {
+      t += MS / 2;  // the last picture again
+      gpuFree = std::max(gpuFree, t) + 3 * MS / 2;
+    }
+    const long long asked = mode == 0 ? 0 : thirty ? pacer.Target(began, P, 2, true) : pacer.Target(began, P, 1);
+    if (thirty && mode == 2)
+      guard.Running(t);
+    while (!queue.empty()) {
+      const long long before = lastLatch;
+      latch(vsync);
+      if (lastLatch != before)
+        t = std::max(t, lastLatch);
+    }
+    latch(t);
+    queue.push_back({gpuFree, asked, chunk >= 0});
+    if (ownTimed && asked > 0) {
+      while (!queue.empty())
+        latch(vsync);
+      t = std::max(t, lastLatch);
+    }
+  }
+  // the last 90 %
+  const long long from = start + (end - start) / 10;
+  unsigned made = 0, two = 0, n = 0;
+  for (const Chunk &c : chunks)
+    made += c.ready >= from && c.ready < end ? 1 : 0;
+  out.gameRate = made / ((end - from) / 1e9);
+  for (std::size_t i = 1; i < shown.size(); i++) {
+    if (shown[i] < from)
+      continue;
+    const long long d = std::min(4LL, std::max(1LL, (shown[i] - shown[i - 1] + P / 2) / P));
+    out.vsyncs[d]++;
+    n++;
+    two += d == 2 ? 1 : 0;
+  }
+  out.twoShare = n ? static_cast<int>(100 * two / n) : 0;
+  out.thirtyShare = fresh ? static_cast<int>(100 * steady / fresh) : 0;
+  out.rests = guard.asides;
+  out.latency = pacer.latency;
+  return out;
+}
+
+void TestSteadyThirtyGuard() {
+  // the guard alone: rests of 30, 60, 120, 240 s, then 240; after 5 minutes of the steady 30 without one 30 s again
+  {
+    re4gx::SteadyThirtyGuard g;
+    const long long s = 1000000000LL, t0 = 5 * s;
+    Check(!g.Aside(t0), "steady 30 guard: no rest at first");
+    const long long r1 = g.StepAside(t0, false), r2 = g.StepAside(t0 + r1, false), r3 = g.StepAside(t0, true),
+                    r4 = g.StepAside(t0, false), r5 = g.StepAside(t0, false);
+    Check(r1 == 30 * s && r2 == 60 * s && r3 == 120 * s && r4 == 240 * s && r5 == 240 * s && g.behind == 4 &&
+              g.late == 1,
+          "steady 30 guard: rests 30, 60, 120, 240 s, then 240");
+    Check(g.Aside(t0 + 239 * s) && !g.Aside(t0 + 240 * s), "steady 30 guard: resting until its time");
+    g.Running(t0 + 240 * s);
+    g.Running(t0 + 539 * s);
+    Check(g.StepAside(t0 + 539 * s, false) == 240 * s, "steady 30 guard: under 5 minutes on, the rest stays long");
+    g.Running(t0 + 800 * s);
+    g.Running(t0 + 1100 * s);
+    Check(g.StepAside(t0 + 1100 * s, false) == 30 * s, "steady 30 guard: 5 minutes on without a rest, 30 s again");
+  }
+  // why the guard keeps its own rest: PresentPacer's ends at the next picture shown the usual way on a 60 Hz screen
+  {
+    re4gx::PresentPacer p;
+    const long long sixty = 16683333LL, v = 3000000000LL;
+    p.Target(v, sixty, 2, true);
+    p.StepAside(v);
+    p.Target(v + sixty, sixty, 1);
+    Check(!p.Aside(), "steady 30 guard: PresentPacer's rest ends at a picture without the steady 30 (its Reset)");
+  }
+  // the loop: his timing (render thread 7-11 ms, GPU 15-22 ms in the rain, 20-28 ms with lower clocks)
+  struct Case {
+    const char *name;
+    double gpuFrom, gpuTo;
+    bool ownTimed;
+    double cpuFrom, cpuTo;
+  };
+  const Case cases[] = {
+      {"S10e, timed present waits for its picture, GPU 15-22", 15, 22, true, 7, 11},
+      {"S10e, timed present waits for its picture, GPU 20-28", 20, 28, true, 7, 11},
+      {"present waits for the picture before, GPU 15-22", 15, 22, false, 7, 11},
+      {"present waits for the picture before, GPU 20-28", 20, 28, false, 7, 11},
+      {"fast device, GPU 8-12", 8, 12, true, 4, 6},
+  };
+  ThirtyLoopRun runs[5][3];
+  for (int c = 0; c < 5; c++) {
+    std::fprintf(stderr, "  %s\n", cases[c].name);
+    for (int m = 0; m < 3; m++) {
+      const ThirtyLoopRun &r = runs[c][m] = ThirtyLoop(m, cases[c].gpuFrom, cases[c].gpuTo, cases[c].ownTimed,
+                                                         cases[c].cpuFrom, cases[c].cpuTo);
+      std::fprintf(stderr, "    %s game %4.1f a second, new pictures 1: %u, 2: %u, 3: %u, 4+: %u vsyncs (%d %% at 2), "
+                   "%d %% in the steady 30, the game waited %u times, %u rests, latency %d\n",
+                   m == 0 ? "1.2.5      " : m == 1 ? "1.2.6 built" : "now        ", r.gameRate, r.vsyncs[1],
+                   r.vsyncs[2], r.vsyncs[3], r.vsyncs[4], r.twoShare, r.thirtyShare, r.gameWaits, r.rests, r.latency);
+    }
+  }
+  Check(runs[0][1].gameRate < 25.0 && runs[1][1].gameRate < 25.0,
+        "steady 30 guard: the loop model gives his slower game for 1.2.6 as built");
+  bool speed = true, even = true;
+  for (int c = 0; c < 5; c++)
+    speed = speed && runs[c][2].gameRate >= 29.9 && runs[c][2].gameRate >= runs[c][0].gameRate - 0.05 &&
+            runs[c][2].gameWaits == 0;
+  Check(speed, "steady 30 guard: the game keeps 30 a second wherever it did without the steady 30, never waits");
+  for (int c = 2; c < 5; c++)
+    even = even && runs[c][2].thirtyShare >= 99 && runs[c][2].twoShare >= 97 && runs[c][2].rests == 0;
+  Check(even, "steady 30 guard: where the pictures keep up, the steady 30 stays on (each 2 vsyncs, no rest)");
+  Check(runs[0][2].rests >= 1 && runs[0][2].rests <= 4 && runs[0][2].thirtyShare <= 5,
+        "steady 30 guard: where it cannot keep up, it rests (30, 60, 120 s) and the pictures come as soon as possible");
 }
 
 void TestPresentPacer() {
@@ -6528,6 +6804,8 @@ int main() {
     TestSixtyScreen();
     if (!poison) {
       TestPresentPacer();
+      TestPresentPacerThirty();
+      TestSteadyThirtyGuard();
       TestAutoSkip();
     }
     TestFrameSkip(renderer);
