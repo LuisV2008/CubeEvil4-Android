@@ -136,6 +136,7 @@ struct Core {
     void (*setNeckBreak)(int);    // optional (cores since 1.2.2): the cheat "HUNK's neck break"
     void (*setExtras)(int);       // optional: "Auto-pickup" and "Slow motion (head)"
     void (*setAmmoDrop)(int, int);  // optional: "Enemy ammo"
+    void (*setRandomizer)(int, int);  // optional: "Randomizer"
     void (*setLaserRgb)(int);       // optional: "Appearance"
     void (*setHudMove)(int, int);   // optional: "Appearance"
     void (*setReqHud)(int);         // optional: "Requiem HUD"
@@ -832,6 +833,7 @@ bool loadCore(std::string& problem)
     bind(core.setNeckBreak, "re4_core_set_neck_break", false);
     bind(core.setExtras, "re4_core_set_extras", false);
     bind(core.setAmmoDrop, "re4_core_set_ammo_drop", false);
+    bind(core.setRandomizer, "re4_core_set_randomizer", false);
     bind(core.setLaserRgb, "re4_core_set_laser_rgb", false);
     bind(core.setHudMove, "re4_core_set_hud_move", false);
     bind(core.setReqHud, "re4_core_set_req_hud", false);
@@ -1056,6 +1058,9 @@ void serve()
             break;
         case kSetAmmoDrop:
             if (core.setAmmoDrop) core.setAmmoDrop(h.a, h.b);
+            break;
+        case kSetRandomizer:
+            if (core.setRandomizer) core.setRandomizer(h.a, h.b);
             break;
         case kSetLaserRgb:
             if (core.setLaserRgb) core.setLaserRgb(h.a);

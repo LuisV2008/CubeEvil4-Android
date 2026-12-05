@@ -19,7 +19,7 @@ import android.widget.TextView;
  *  when the menu is closed. */
 final class AppearanceDialog extends Dialog {
   static final String LASER_ON = "apLaserOn", LASER_R = "apLaserR", LASER_G = "apLaserG", LASER_B = "apLaserB";
-  static final String REQ_HUD = "apReqHud", HUD_X = "apHudX", HUD_Y = "apHudY", MAP_X = "apMapX", MAP_Y = "apMapY";
+  static final String REQ_HUD = "apReqHud", RD_OBJ = "rdObj", RD_STAT = "rdStat", RD_SEED = "rdSeed", HUD_X = "apHudX", HUD_Y = "apHudY", MAP_X = "apMapX", MAP_Y = "apMapY";
   private static final int[][] PRESETS = {
       {255, 0, 0}, {255, 120, 0}, {255, 230, 0}, {0, 255, 0}, {0, 255, 255}, {0, 110, 255}, {170, 0, 255},
       {255, 0, 200}, {255, 255, 255}};
@@ -27,6 +27,8 @@ final class AppearanceDialog extends Dialog {
   private final SharedPreferences prefs;
   private TextView swatch;
   private Button onButton;
+  private Button rdObjBtn, rdStatBtn;
+  private TextView rdSeedVal;
   private Button reqButton;
   private final TextView[] rgbValues = new TextView[3];
   private final TextView[] posValues = new TextView[4];
@@ -43,6 +45,7 @@ final class AppearanceDialog extends Dialog {
         ? (p.getInt(LASER_R, 255) << 16 | p.getInt(LASER_G, 0) << 8 | p.getInt(LASER_B, 0)) : -1);
     CoreBridge.setHudMove(p.getInt(HUD_X, 0), p.getInt(HUD_Y, 0));
     CoreBridge.setMinimapMove(p.getInt(MAP_X, 0), p.getInt(MAP_Y, 0));
+    CoreBridge.setRandomizer(p.getInt(RD_OBJ, 0) | (p.getInt(RD_STAT, 0) << 2), p.getInt(RD_SEED, 1));
     CoreBridge.setReqHud(p.getBoolean(REQ_HUD, false) ? 1 : 0);
   }
 
@@ -178,6 +181,28 @@ final class AppearanceDialog extends Dialog {
     list.addView(heading(getContext().getString(R.string.ap_map)));
     posValues[2] = row(list, getContext().getString(R.string.ap_x), 1, 5, d -> move(MAP_X, d, -100, 100));
     posValues[3] = row(list, getContext().getString(R.string.ap_y), 1, 5, d -> move(MAP_Y, d, -100, 100));
+    // ----- the randomizer
+    list.addView(heading(getContext().getString(R.string.rd_title)));
+    rdObjBtn = small("", v -> {
+      prefs.edit().putInt(RD_OBJ, (prefs.getInt(RD_OBJ, 0) + 1) % 3).apply();
+      sendRand();
+      refresh();
+    });
+    list.addView(rdObjBtn, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(46)));
+    rdStatBtn = small("", v -> {
+      prefs.edit().putInt(RD_STAT, prefs.getInt(RD_STAT, 0) != 0 ? 0 : 1).apply();
+      sendRand();
+      refresh();
+    });
+    list.addView(rdStatBtn, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(46)));
+    rdSeedVal = row(list, getContext().getString(R.string.rd_seed), 1, 10, d -> {
+      prefs.edit().putInt(RD_SEED, Math.max(0, Math.min(99999, prefs.getInt(RD_SEED, 1) + d))).apply();
+      sendRand();
+      refresh();
+    });
+    TextView rdHint = text(getContext().getString(R.string.rd_hint), 13, false);
+    rdHint.setPadding(0, dp(4), 0, 0);
+    list.addView(rdHint);
     TextView hint = text(getContext().getString(R.string.ap_hint), 13, false);
     hint.setPadding(0, dp(8), 0, 0);
     list.addView(hint);
@@ -217,6 +242,7 @@ final class AppearanceDialog extends Dialog {
 
   private void refresh() {
     final boolean on = prefs.getBoolean(LASER_ON, false);
+    refreshRand();
     final int r = prefs.getInt(LASER_R, 255), g = prefs.getInt(LASER_G, 0), b = prefs.getInt(LASER_B, 0);
     onButton.setText(getContext().getString(on ? R.string.ap_laser_on : R.string.ap_laser_off));
     onButton.setBackground(on ? shape(0xff3f7a46, 0xff9be0a5, 6) : shape(0xff2c362c, 0xff55705a, 6));
@@ -233,6 +259,21 @@ final class AppearanceDialog extends Dialog {
     posValues[1].setText(String.valueOf(prefs.getInt(HUD_Y, 0)));
     posValues[2].setText(String.valueOf(prefs.getInt(MAP_X, 0)));
     posValues[3].setText(String.valueOf(prefs.getInt(MAP_Y, 0)));
+  }
+
+  private void sendRand() {
+    CoreBridge.setRandomizer(prefs.getInt(RD_OBJ, 0) | (prefs.getInt(RD_STAT, 0) << 2), prefs.getInt(RD_SEED, 1));
+  }
+
+  private void refreshRand() {
+    if (rdObjBtn == null) return;
+    final int m = prefs.getInt(RD_OBJ, 0);
+    rdObjBtn.setText(getContext().getString(m == 0 ? R.string.rd_obj_off : (m == 1 ? R.string.rd_obj_same : R.string.rd_obj_chaos)));
+    rdObjBtn.setBackground(m != 0 ? shape(0xff3f7a46, 0xff9be0a5, 6) : shape(0xff2c362c, 0xff55705a, 6));
+    final boolean s = prefs.getInt(RD_STAT, 0) != 0;
+    rdStatBtn.setText(getContext().getString(s ? R.string.rd_stat_on : R.string.rd_stat_off));
+    rdStatBtn.setBackground(s ? shape(0xff3f7a46, 0xff9be0a5, 6) : shape(0xff2c362c, 0xff55705a, 6));
+    rdSeedVal.setText(String.valueOf(prefs.getInt(RD_SEED, 1)));
   }
 
   private void reset() {

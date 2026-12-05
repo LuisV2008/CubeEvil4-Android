@@ -328,6 +328,125 @@ extern "C" void re4_drop_ammo(int* id, int* num)
     *num = (int) n;
 }
 
+// "Randomizer" (villageNight4, patch 0903): objects of the world and of drops become other ones, and a weapon picked up has
+// random tune levels. Mode 1 keeps the kind (ammo for ammo, herb for herb, weapon for weapon); mode 2 is chaos: weapons,
+// ammo and healing mix. Keys, treasures, files, money and everything else are never touched, so the story cannot be blocked.
+// World items (sceAtSetItem) are chosen from the seed, the room and the place, so the same seed gives the same result and
+// the same item stays the same one every frame; the drops of boxes, barrels and enemies (SceAtCreateItemAt) are random.
+static std::atomic<int> gRandObj(0), gRandStat(0), gRandSeed(1);
+static unsigned gRandState = 88172645u;
+static const u16 kRandWeapons[] = {0x21, 0x23, 0x25, 0x27, 0x29, 0x2A, 0x2C, 0x2D, 0x2E, 0x2F, 0x30, 0x36};
+static const u16 kRandAmmo[] = {0x04, 0x20, 0x18, 0x07, 0x00, 0x46, 0x72};
+static const u16 kRandHeal[] = {0x01, 0x05, 0x06, 0x08, 0x09, 0x0A, 0x0E};
+
+void re4_core_set_randomizer(int flags, int seed)
+{
+    gRandObj.store((flags & 3) > 2 ? 0 : (flags & 3));
+    gRandStat.store((flags >> 2) & 1);
+    gRandSeed.store(seed);
+}
+
+static unsigned randMix(unsigned h)
+{
+    h ^= h >> 16;
+    h *= 0x7feb352du;
+    h ^= h >> 15;
+    h *= 0x846ca68bu;
+    h ^= h >> 16;
+    return h;
+}
+
+static unsigned randNext()
+{
+    gRandState ^= gRandState << 13;
+    gRandState ^= gRandState >> 17;
+    gRandState ^= gRandState << 5;
+    return gRandState;
+}
+
+static int randKind(int id)  // 1 weapon, 2 ammo, 3 healing, 0 untouchable
+{
+    for (u16 w : kRandWeapons) {
+        if (w == id) return 1;
+    }
+    for (u16 a : kRandAmmo) {
+        if (a == id) return 2;
+    }
+    for (u16 h : kRandHeal) {
+        if (h == id) return 3;
+    }
+    return 0;
+}
+
+// fixed = 1: from the hash alone (world items); 0: a fresh random one (drops). pos: the item's position (or null)
+extern "C" void re4_rand_item(int* id, int* num, const float* pos, int fixed)
+{
+    const int mode = gRandObj.load(std::memory_order_relaxed);
+    if (mode <= 0 || !id || !num || *id < 0 || *id > 0xFE) {
+        return;
+    }
+    const int kind = randKind(*id);
+    if (kind == 0) {
+        return;
+    }
+    unsigned h;
+    if (fixed && pos) {
+        h = randMix((unsigned) gRandSeed.load(std::memory_order_relaxed) * 2654435761u ^ (unsigned) pG->room_id * 40503u ^
+                    (unsigned) (int) (pos[0] / 10.0f) * 73856093u ^ (unsigned) (int) (pos[2] / 10.0f) * 19349663u);
+    } else {
+        h = randNext();
+    }
+    int to = kind;
+    if (mode == 2) {
+        const unsigned r = h % 100u;
+        to = r < 25 ? 1 : (r < 65 ? 2 : 3);
+    }
+    h = randMix(h + 0x9e3779b9u);
+    int pick;
+    if (to == 1) {
+        pick = kRandWeapons[h % (sizeof(kRandWeapons) / sizeof(kRandWeapons[0]))];
+    } else if (to == 2) {
+        pick = kRandAmmo[h % (sizeof(kRandAmmo) / sizeof(kRandAmmo[0]))];
+    } else {
+        pick = kRandHeal[h % (sizeof(kRandHeal) / sizeof(kRandHeal[0]))];
+    }
+    int n = 1;
+    if (to == 2) {
+        const long maxNew = itemMaxNum((ITEM_ID) pick), def = itemDefNum((ITEM_ID) pick) > 0 ? itemDefNum((ITEM_ID) pick) : 10;
+        long c = def * (long) (1 + (int) ((h >> 8) % 3u));
+        n = (int) (maxNew > 0 && c > maxNew ? maxNew : c);
+    }
+    *id = pick;
+    *num = n;
+}
+
+// The new weapon in the inventory gets random tune levels (power, speed, reload, capacity), each from 0 to the weapon's top.
+extern "C" int re4_rand_get(int id, int num)
+{
+    const int r = ItemMgr.get((ITEM_ID) id, num);
+    if (!r || !gRandStat.load(std::memory_order_relaxed) || id < 0 || id > 0xFE || itemType((ITEM_ID) id) != 1 || id == 0x34 ||
+        id == 0x40) {
+        return r;
+    }
+    cItem* p = ItemMgr.newbie();
+    if (!p || p->id != id) {
+        return r;
+    }
+    int lv[4];
+    for (int t = 0; t < 4; t++) {
+        const int top = WeaponId2MaxLevel((ITEM_ID) id, t);
+        lv[t] = top > 1 ? (int) (randNext() % (unsigned) top) : 0;
+    }
+    p->setPowerLevel(lv[0]);
+    p->setSpeedLevel(lv[1]);
+    p->setReloadLevel(lv[2]);
+    p->setBulletLevel(lv[3]);
+    const unsigned n = WeaponId2ChargeNum((ITEM_ID) id, lv[3] + 1);
+    p->bullet = (u16) ((p->bullet & 0xE000) | (n & 0x1FFF));
+    return r;
+}
+
+
 void re4_aim_set(int bits)
 {
     gSurvival.store((bits >> 17) & 1);

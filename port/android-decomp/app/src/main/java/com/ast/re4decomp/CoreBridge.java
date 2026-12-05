@@ -456,6 +456,7 @@ public final class CoreBridge {
   public static native void setNeckBreak(boolean on);
   public static native void setExtras(int mask);
   public static native void setAmmoDrop(int mode, int type);
+  public static native void setRandomizer(int flags, int seed);
   public static native void setLaserRgb(int rgb);
   public static native void setHudMove(int dx, int dy);
   public static native void setReqHud(int on);

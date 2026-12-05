@@ -776,6 +776,14 @@
     <string name="ap_green">Green</string>
     <string name="ap_blue">Blue</string>
     <string name="ap_hud">HUD (life, ammo)</string>
+    <string name="rd_title">Randomizer</string>
+    <string name="rd_obj_off">Objects: OFF</string>
+    <string name="rd_obj_same">Objects: same kind</string>
+    <string name="rd_obj_chaos">Objects: chaos (weapons too)</string>
+    <string name="rd_stat_on">Random weapon stats: ON</string>
+    <string name="rd_stat_off">Random weapon stats: OFF</string>
+    <string name="rd_seed">Seed</string>
+    <string name="rd_hint">Same kind: ammo for ammo, herbs for herbs, weapons for weapons. Chaos: weapons, ammo and healing mix, also in boxes, barrels and enemy drops. Keys, treasures, files and money never change. The seed fixes the objects lying in the world. It applies to the rooms you enter after the change. Random weapon stats: a weapon you pick up has random power, speed, reload and capacity.</string>
     <string name="ap_req_on">Requiem-style HUD: ON</string>
     <string name="ap_req_off">Requiem-style HUD: OFF (the game itself)</string>
     <string name="ap_map">Map</string>

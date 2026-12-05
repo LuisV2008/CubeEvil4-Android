@@ -760,6 +760,14 @@
     <string name="ap_green">Verde</string>
     <string name="ap_blue">Azul</string>
     <string name="ap_hud">HUD (vida, munición)</string>
+    <string name="rd_title">Randomizador</string>
+    <string name="rd_obj_off">Objetos: NO</string>
+    <string name="rd_obj_same">Objetos: mismo tipo</string>
+    <string name="rd_obj_chaos">Objetos: caos (con armas)</string>
+    <string name="rd_stat_on">Estadísticas de armas al azar: SÍ</string>
+    <string name="rd_stat_off">Estadísticas de armas al azar: NO</string>
+    <string name="rd_seed">Semilla</string>
+    <string name="rd_hint">Mismo tipo: munición por munición, hierbas por hierbas, armas por armas. Caos: se mezclan armas, munición y curación, también en cajas, barriles y botín de enemigos. Las llaves, los tesoros, los archivos y el dinero nunca cambian. La semilla fija los objetos que hay en el mundo. Se aplica a las salas a las que entres después del cambio. Estadísticas al azar: un arma que recoges trae potencia, velocidad, recarga y capacidad al azar.</string>
     <string name="ap_req_on">HUD estilo Requiem: SÍ</string>
     <string name="ap_req_off">HUD estilo Requiem: NO (el del juego)</string>
     <string name="ap_map">Minimapa</string>

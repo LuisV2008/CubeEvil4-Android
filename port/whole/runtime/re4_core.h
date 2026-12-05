@@ -416,6 +416,8 @@ void re4_core_set_neck_break(int on);
 void re4_core_set_extras(int mask);
 /* "Enemy ammo": mode 0..3 and the fixed kind 0..7; runtime/aim_options.cpp, patch 0902; any thread */
 void re4_core_set_ammo_drop(int mode, int type);
+/* "Randomizer": flags = objects 0..2 | weapon stats << 2, and the seed; runtime/aim_options.cpp, patch 0903; any thread */
+void re4_core_set_randomizer(int flags, int seed);
 /* "Appearance": the laser's own colour (0xRRGGBB, -1 none) and the HUD's shift; runtime/laser_colour.cpp, aim_options.cpp; any thread */
 void re4_core_set_laser_rgb(int rgb);
 void re4_core_set_hud_move(int dx, int dy);

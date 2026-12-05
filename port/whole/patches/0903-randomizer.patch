@@ -1,0 +1,40 @@
+--- a/include/item.h
++++ b/include/item.h
+@@ -168,6 +168,8 @@
+ };
+ 
+ extern cItemMgr ItemMgr;
++extern "C" void re4_rand_item(int* id, int* num, const float* pos, int fixed); /* port (patch 0903): runtime/aim_options.cpp, "Randomizer" */
++extern "C" int re4_rand_get(int id, int num); /* port (patch 0903) */
+ 
+ // weapon number/type -> item id (0xFFFF when unknown)
+ u16 WeaponNo2WeaponId(u8 wep_no, u8 type);
+--- a/src/game/sce_at.cpp
++++ b/src/game/sce_at.cpp
+@@ -3238,6 +3238,7 @@
+     void* tpl;
+     int ok;
+     cObj* obj;
++    if (saveNo < 0) { int rid = (int) id, rnum = num; re4_rand_item(&rid, &rnum, (const float*) pos, 0); id = (ITEM_ID) rid; num = rnum; } /* port (patch 0903) */
+ 
+ #line 4005 "D:/Bio4/Prog/sce_at.cpp"
+     w = (SCE_AT_DATA*) MEM_CALLOC(sizeof(SCE_AT_DATA), 1, 13);
+@@ -4098,6 +4099,7 @@
+             SAVE_ITEM_EFF(s) = -1;
+         }
+     }
++    { int rid = it->item_id, rnum = it->item_num; if (rid < 0x1000) { re4_rand_item(&rid, &rnum, (const float*) &it->item_pos, 1); it->item_id = (u16) rid; it->item_num = (u16) rnum; } } /* port (patch 0903) */
+     w->waiting_type = 0;
+     w->waiting_no = 0;
+     if (!(it->ctrl_flag & 0x80)) {
+--- a/src/Sscrn/ss_pzzl.cpp
++++ b/src/Sscrn/ss_pzzl.cpp
+@@ -1431,7 +1431,7 @@
+         int x;
+         int y;
+ 
+-        ItemMgr.get(wk->get_item_id, wk->get_item_num);
++        re4_rand_get(wk->get_item_id, wk->get_item_num); /* port (patch 0903) */
+         cItem* last = ItemMgr.newbie();  // local: `mr r4,r0` for the argument instead of a re-read after the store
+ 
+         wk->p_get_item = last;
