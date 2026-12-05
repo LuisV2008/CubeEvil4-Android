@@ -969,6 +969,7 @@ struct ReqHud {
     int loaded;   // the rounds in the weapon, -1 none to show
     int reserve;  // the rounds left in the case, -1 none to show
     unsigned frame;
+    int dbgLife, dbgMax;
 };
 
 f32 mixf(f32 a, f32 b, f32 t)
@@ -1049,7 +1050,7 @@ void drawReq(void* data)
     u8 r, g, b, a = 235;
     if (L > 0.5f) {
         const f32 t = (1.0f - L) / 0.5f;
-        r = (u8) mixf(70, 240, t), g = (u8) mixf(235, 200, t), b = (u8) mixf(215, 50, t);
+        r = (u8) mixf(95, 240, t), g = (u8) mixf(225, 200, t), b = (u8) mixf(90, 50, t);
     } else if (L > 0.25f) {
         const f32 t = (0.5f - L) / 0.25f;
         r = (u8) mixf(240, 235, t), g = (u8) mixf(200, 45, t), b = (u8) mixf(50, 40, t);
@@ -1064,7 +1065,7 @@ void drawReq(void* data)
     if (L > 0.005f) {
         reqArc(h, -135.0f, -135.0f + 270.0f * L, 20.0f, 24.5f, r, g, b, a);  // the gauge
     }
-    int q = h->ashley >= 0.0f ? 2 : 0;
+    int q = (h->ashley >= 0.0f ? 2 : 0) + segs(h->dbgLife < 0 ? 0 : h->dbgLife) + segs(h->dbgMax < 0 ? 0 : h->dbgMax);
     if (h->loaded >= 0) {
         q += segs(h->loaded);
     }
@@ -1078,8 +1079,14 @@ void drawReq(void* data)
     if (h->ashley >= 0.0f) {
         const f32 x0 = h->cx - 29.0f, x1 = h->cx + 51.0f, y0 = h->cy + 33.0f, y1 = y0 + 2.4f;
         quad(x0, y0, x1, y1, 255, 255, 255, 60);
-        quad(x0, y0, x0 + (x1 - x0) * h->ashley, y1, 110, 235, 120, 235);
+        const f32 A = h->ashley;
+        const f32 tt = A > 0.5f ? (1.0f - A) / 0.5f : 1.0f;
+        const u8 ar = (u8) (A > 0.5f ? mixf(95, 240, tt) : 235), ag = (u8) (A > 0.5f ? mixf(225, 200, tt) : (A > 0.25f ? 120 : 45)),
+                 ab = (u8) (A > 0.5f ? mixf(90, 50, tt) : 40);
+        quad(x0, y0, x0 + (x1 - x0) * A, y1, ar, ag, ab, 235);
     }
+    reqNumber(h->cx - 30.0f, h->cy + 38.0f, 3.0f, 5.0f, 0.9f, 4.2f, h->dbgLife < 0 ? 0 : h->dbgLife);
+    reqNumber(h->cx + 6.0f, h->cy + 38.0f, 3.0f, 5.0f, 0.9f, 4.2f, h->dbgMax < 0 ? 0 : h->dbgMax);
     if (h->loaded >= 0) {
         reqNumber(h->cx + 32.0f, h->cy - 14.0f, 6.0f, 11.0f, 1.7f, 8.6f, h->loaded);
     }
@@ -1109,6 +1116,8 @@ static void reqHudFrame()
     const f32 k = h->vh / 480.0f;
     h->cx = h->vw - 62.0f + (f32) dx * k;
     h->cy = h->vh - 78.0f - (f32) dy * k;
+    h->dbgLife = (int) (s16) pG->pl_life;
+    h->dbgMax = (int) (s16) pG->pl_life_max;
     h->life = pG->pl_life_max > 0 ? (f32) (s16) pG->pl_life / (f32) pG->pl_life_max : 1.0f;
     h->life = h->life < 0.0f ? 0.0f : (h->life > 1.0f ? 1.0f : h->life);
     h->ashley = -1.0f;
