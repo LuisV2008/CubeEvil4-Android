@@ -970,6 +970,7 @@ struct ReqHud {
     int reserve;  // the rounds left in the case, -1 none to show
     unsigned frame;
     int dbgLife, dbgMax;
+    int wclass;  // the weapon's silhouette: 0 handgun, 1 Requiem and magnums, 2 shotgun, 3 rifle, 4 SMG, 5 bowgun, 6 other, 7 knife, -1 none
 };
 
 f32 mixf(f32 a, f32 b, f32 t)
@@ -1001,19 +1002,63 @@ void reqArc(const ReqHud* h, f32 a0, f32 a1, f32 r0, f32 r1, u8 r, u8 g, u8 b, u
     LightMgr.setFog();
 }
 
-// seven segments a b c d e f g (bits 0..6) of the digits 0..9
-const u8 kSeg[10] = {0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F};
+// The digits are strokes (polylines in a 8 x 12 grid, a few corners cut round), each stroke a thin rotated quad.
+// Every glyph: runs of {points, x, y, x, y ...}, then 0.
+const s8 kG0[] = {9, 2, 0, 6, 0, 8, 2, 8, 10, 6, 12, 2, 12, 0, 10, 0, 2, 2, 0, 0};
+const s8 kG1[] = {3, 2, 2, 4, 0, 4, 12, 0};
+const s8 kG2[] = {7, 0, 2, 2, 0, 6, 0, 8, 2, 8, 4, 0, 12, 8, 12, 0};
+const s8 kG3[] = {9, 0, 0, 8, 0, 4, 5, 6, 5, 8, 7, 8, 10, 6, 12, 2, 12, 0, 10, 0};
+const s8 kG4[] = {4, 6, 12, 6, 0, 0, 8, 8, 8, 0};
+const s8 kG5[] = {9, 8, 0, 0, 0, 0, 5, 6, 5, 8, 7, 8, 10, 6, 12, 2, 12, 0, 10, 0};
+const s8 kG6[] = {11, 8, 2, 6, 0, 2, 0, 0, 2, 0, 10, 2, 12, 6, 12, 8, 10, 8, 7, 6, 5, 0, 6, 0};
+const s8 kG7[] = {3, 0, 0, 8, 0, 3, 12, 0};
+const s8 kG8[] = {9, 2, 0, 6, 0, 8, 2, 8, 4, 6, 6, 2, 6, 0, 4, 0, 2, 2, 0, 9, 2, 6, 6, 6, 8, 8, 8, 10, 6, 12, 2, 12, 0, 10, 0, 8, 2, 6, 0};
+const s8 kG9[] = {11, 0, 10, 2, 12, 6, 12, 8, 10, 8, 2, 6, 0, 2, 0, 0, 2, 0, 5, 2, 7, 8, 6, 0};
+const s8* const kGlyph[10] = {kG0, kG1, kG2, kG3, kG4, kG5, kG6, kG7, kG8, kG9};
+
+int glyphSegs(int d)
+{
+    int n = 0;
+    for (const s8* p = kGlyph[d]; *p;) {
+        n += *p - 1;
+        p += 1 + 2 * *p;
+    }
+    return n;
+}
 
 int segs(int n)
 {
     int total = 0;
+    int count = 0;
     do {
-        for (u8 m = kSeg[n % 10]; m; m >>= 1) {
-            total += m & 1;
-        }
+        total += glyphSegs(n % 10);
         n /= 10;
-    } while (n > 0);
+    } while (n > 0 && ++count < 4);
     return total;
+}
+
+// four free corners, clockwise
+void qpoly(const f32* v, u8 r, u8 g, u8 b, u8 a)
+{
+    for (int i = 0; i < 4; i++) {
+        reqVertex(v[i * 2], v[i * 2 + 1], r, g, b, a);
+    }
+}
+
+void stroke(f32 x0, f32 y0, f32 x1, f32 y1, f32 ht)
+{
+    f32 dx = x1 - x0, dy = y1 - y0;
+    const f32 len = sqrtf(dx * dx + dy * dy);
+    if (len < 0.0001f) {
+        dx = 1.0f;
+        dy = 0.0f;
+    } else {
+        dx /= len;
+        dy /= len;
+    }
+    const f32 nx = -dy * ht, ny = dx * ht, ex = dx * ht, ey = dy * ht;
+    const f32 v[8] = {x0 - ex + nx, y0 - ey + ny, x1 + ex + nx, y1 + ey + ny, x1 + ex - nx, y1 + ey - ny, x0 - ex - nx, y0 - ey - ny};
+    qpoly(v, 240, 244, 245, 255);
 }
 
 // the number n at x, y (its top left), digits w wide, hh high, t thick, one every pitch
@@ -1024,20 +1069,65 @@ void reqNumber(f32 x, f32 y, f32 w, f32 hh, f32 t, f32 pitch, int n)
         d[count++] = n % 10;
         n /= 10;
     } while (n > 0 && count < 4);
-    const f32 m = hh * 0.5f, ht = t * 0.5f;
+    const f32 sx = w / 8.0f, sy = hh / 12.0f, ht = t * 0.5f;
     for (int i = count - 1; i >= 0; i--) {
-        const f32 x0 = x + (f32) (count - 1 - i) * pitch, x1 = x0 + w;
-        const u8 mask = kSeg[d[i]];
-        const f32 r[7][4] = {{x0, y, x1, y + t},               {x1 - t, y, x1, y + m + ht},
-                             {x1 - t, y + m - ht, x1, y + hh}, {x0, y + hh - t, x1, y + hh},
-                             {x0, y + m - ht, x0 + t, y + hh}, {x0, y, x0 + t, y + m + ht},
-                             {x0, y + m - ht, x1, y + m + ht}};
-        for (int s = 0; s < 7; s++) {
-            if (mask & (1 << s)) {
-                quad(r[s][0], r[s][1], r[s][2], r[s][3], 240, 244, 245, 255);
+        const f32 x0 = x + (f32) (count - 1 - i) * pitch;
+        for (const s8* p = kGlyph[d[i]]; *p;) {
+            const int np = *p++;
+            for (int k = 0; k + 1 < np; k++) {
+                stroke(x0 + p[k * 2] * sx, y + p[k * 2 + 1] * sy, x0 + p[k * 2 + 2] * sx, y + p[k * 2 + 3] * sy, ht);
             }
+            p += 2 * np;
         }
     }
+}
+
+// The weapon's silhouette inside the ring: polygons (four corners, clockwise) around the ring's centre, muzzle to the right
+struct Sil {
+    int n;
+    const f32* v;
+};
+const f32 kSilHand[] = {-9, -4.5f, 9.5f, -4.5f, 9.5f, -1, -9, -1,  -9, -1, 2, -1, 2, 1.2f, -9, 1.2f,
+                        -9, 1.2f, -4.5f, 1.2f, -5.5f, 6, -10.5f, 6,  -4, 1.2f, 2, 1.2f, 2, 2.4f, -4, 2.4f};
+const f32 kSilRev[] = {-4, -4, 11, -4, 11, -1.6f, -4, -1.6f,  -6, -4.8f, -1, -4.8f, -1, 0.6f, -6, 0.6f,
+                       -6, 0.6f, 1, 0.6f, 1, 1.8f, -6, 1.8f,  -8, -4.5f, -6, -4.5f, -6, -2.5f, -8, -2.5f,
+                       -8, -1.6f, -5, -1.6f, -6, 6, -11, 6,  -1, -1.6f, 10, -1.6f, 10, -0.4f, -1, -0.4f};
+const f32 kSilShot[] = {-2, -3, 12, -3, 12, -1.6f, -2, -1.6f,  -2, -1.6f, 10, -1.6f, 10, -0.3f, -2, -0.3f,
+                        -8, -3.6f, -2, -3.6f, -2, 0.8f, -8, 0.8f,  3, -0.3f, 8, -0.3f, 8, 1.6f, 3, 1.6f,
+                        -8, -3, -8, 0.8f, -12.5f, 3.2f, -12.5f, -0.8f,  -6, 0.8f, -3.5f, 0.8f, -4.5f, 5, -7, 5};
+const f32 kSilRifle[] = {0, -2.2f, 12.5f, -2.2f, 12.5f, -1.2f, 0, -1.2f,  -8, -3, 0, -3, 0, 0.6f, -8, 0.6f,
+                         -5, -5.2f, 3, -5.2f, 3, -3.4f, -5, -3.4f,  -8, -2.4f, -12.5f, -0.8f, -12.5f, 3, -8, 0.6f,
+                         -4, 0.6f, -1.5f, 0.6f, -1.5f, 3.8f, -4, 3.8f};
+const f32 kSilSmg[] = {-8, -3.2f, 7, -3.2f, 7, -0.4f, -8, -0.4f,  7, -2.4f, 12, -2.4f, 12, -1.2f, 7, -1.2f,
+                       -1, -0.4f, 2, -0.4f, 2, 6, -1, 6,  -6, -0.4f, -3.2f, -0.4f, -4, 5, -7, 5,
+                       -8, -2.8f, -12.5f, -2.2f, -12.5f, -0.6f, -8, -0.6f};
+const f32 kSilBow[] = {8, -6, 9.6f, -6, 9.6f, 6, 8, 6,  -9, -1.2f, 9, -1.2f, 9, 0.4f, -9, 0.4f,
+                       -9, -1.6f, -12.5f, -0.4f, -12.5f, 2, -9, 0.4f};
+const f32 kSilTube[] = {-10, -3, 10, -3, 10, 1.2f, -10, 1.2f,  -3, 1.2f, 0, 1.2f, -0.8f, 6, -3.8f, 6,  10, -4, 12, -4, 12, 2.2f, 10, 2.2f};
+const f32 kSilKnife[] = {-1.5f, -1.2f, 12, -1.2f, 8, 2.4f, -1.5f, 2.4f,  -11, -1.6f, -1.5f, -1.6f, -1.5f, 2.6f, -11, 2.6f,
+                         -2.4f, -3.4f, -1, -3.4f, -1, 4.4f, -2.4f, 4.4f};
+const Sil kSil[9] = {{4, kSilHand}, {6, kSilRev}, {6, kSilShot}, {5, kSilRifle}, {5, kSilSmg},
+                     {3, kSilBow}, {3, kSilTube}, {3, kSilKnife}, {0, nullptr}};
+
+void drawSil(const ReqHud* h)
+{
+    if (h->wclass < 0 || h->wclass > 7) {
+        return;
+    }
+    const Sil& s = kSil[h->wclass];
+    for (int i = 0; i < s.n; i++) {
+        f32 v[8];
+        for (int k = 0; k < 4; k++) {
+            v[k * 2] = h->cx + s.v[i * 8 + k * 2];
+            v[k * 2 + 1] = h->cy + s.v[i * 8 + k * 2 + 1];
+        }
+        qpoly(v, 232, 238, 240, 235);
+    }
+}
+
+int silQuads(const ReqHud* h)
+{
+    return h->wclass >= 0 && h->wclass <= 7 ? kSil[h->wclass].n : 0;
 }
 
 void drawReq(void* data)
@@ -1065,7 +1155,7 @@ void drawReq(void* data)
     if (L > 0.005f) {
         reqArc(h, -135.0f, -135.0f + 270.0f * L, 20.0f, 24.5f, r, g, b, a);  // the gauge
     }
-    int q = (h->ashley >= 0.0f ? 2 : 0) + segs(h->dbgLife < 0 ? 0 : h->dbgLife) + segs(h->dbgMax < 0 ? 0 : h->dbgMax);
+    int q = (h->ashley >= 0.0f ? 2 : 0) + silQuads(h);
     if (h->loaded >= 0) {
         q += segs(h->loaded);
     }
@@ -1085,13 +1175,12 @@ void drawReq(void* data)
                  ab = (u8) (A > 0.5f ? mixf(90, 50, tt) : 40);
         quad(x0, y0, x0 + (x1 - x0) * A, y1, ar, ag, ab, 235);
     }
-    reqNumber(h->cx - 30.0f, h->cy + 38.0f, 3.0f, 5.0f, 0.9f, 4.2f, h->dbgLife < 0 ? 0 : h->dbgLife);
-    reqNumber(h->cx + 6.0f, h->cy + 38.0f, 3.0f, 5.0f, 0.9f, 4.2f, h->dbgMax < 0 ? 0 : h->dbgMax);
+    drawSil(h);
     if (h->loaded >= 0) {
-        reqNumber(h->cx + 32.0f, h->cy - 14.0f, 6.0f, 11.0f, 1.7f, 8.6f, h->loaded);
+        reqNumber(h->cx + 32.0f, h->cy - 15.0f, 6.4f, 11.5f, 1.15f, 9.2f, h->loaded);
     }
     if (h->reserve >= 0) {
-        reqNumber(h->cx + 32.0f, h->cy + 2.0f, 4.2f, 7.5f, 1.2f, 6.0f, h->reserve);
+        reqNumber(h->cx + 32.0f, h->cy + 3.0f, 4.6f, 8.0f, 0.85f, 6.8f, h->reserve);
     }
     re4_hud_quads_end();
 }
@@ -1116,8 +1205,6 @@ static void reqHudFrame()
     const f32 k = h->vh / 480.0f;
     h->cx = h->vw - 62.0f + (f32) dx * k;
     h->cy = h->vh - 78.0f - (f32) dy * k;
-    h->dbgLife = (int) (s16) pG->pl_life;
-    h->dbgMax = (int) (s16) pG->pl_life_max;
     h->life = pG->pl_life_max > 0 ? (f32) (s16) pG->pl_life / (f32) pG->pl_life_max : 1.0f;
     h->life = h->life < 0.0f ? 0.0f : (h->life > 1.0f ? 1.0f : h->life);
     h->ashley = -1.0f;
@@ -1139,6 +1226,32 @@ static void reqHudFrame()
     h->loaded = ammo || loaded > 0 ? (loaded > 999 ? 999 : loaded) : -1;
     h->reserve = ammo ? (int) im->num(bid) : -1;
     h->reserve = h->reserve > 999 ? 999 : h->reserve;
+    {
+        // the weapon's class by its ammo: the same ammo as the handgun, the magnum, the shotgun, the rifle, the TMP
+        const int wpn = (itemType((ITEM_ID) wid) == 1 && im->weapon()) ? (int) im->weapon()->id : wid;
+        int cls = -1;
+        if (wpn >= 0 && wpn <= 0xFE) {
+            const int bl = (int) WeaponId2BulletId((ITEM_ID) wpn, 0);
+            if (wpn == 0x37 || bl == (int) WeaponId2BulletId((ITEM_ID) 0x29, 0)) {
+                cls = 1;
+            } else if (bl == (int) WeaponId2BulletId((ITEM_ID) 0x23, 0)) {
+                cls = 0;
+            } else if (bl == (int) WeaponId2BulletId((ITEM_ID) 0x2C, 0)) {
+                cls = 2;
+            } else if (bl == (int) WeaponId2BulletId((ITEM_ID) 0x2E, 0)) {
+                cls = 3;
+            } else if (wpn == 0x34 || bl == (int) WeaponId2BulletId((ITEM_ID) 0x30, 0)) {
+                cls = 4;
+            } else if (wpn == 0x36) {
+                cls = 5;
+            } else if (ammo) {
+                cls = 6;
+            } else if (itemType((ITEM_ID) wpn) == 1 || wpn == 0x00) {
+                cls = 7;
+            }
+        }
+        h->wclass = cls;
+    }
     h->frame = pG->Frame_cnt;
     AddOtDirect(0x13, h, (void (*)()) drawReq, 0xFFFF, 0x1000, 0, 0.0f);
 }
