@@ -762,6 +762,9 @@
     <string name="ap_blue">Azul</string>
     <string name="ap_hud">HUD (vida, munición)</string>
     <string name="rd_title">Randomizador</string>
+    <string name="sight_title">Mirilla (Requiem y dinámica)</string>
+    <string name="sight_size">Tamaño</string>
+    <string name="sight_thick">Grosor</string>
     <string name="rd_obj_off">Objetos: NO</string>
     <string name="rd_obj_same">Objetos: mismo tipo</string>
     <string name="rd_obj_chaos">Objetos: caos (con armas)</string>

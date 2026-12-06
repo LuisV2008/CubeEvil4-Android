@@ -95,6 +95,7 @@ enum MsgType : uint32_t {
     kSetExtras = 66,        // a = bits: 1 "Auto-pickup", 2 "Slow motion (head)" (no reply; re4_core_set_extras)
     kSetAmmoDrop = 69,      // a = mode, b = the kind of the fixed mode (re4_core_set_ammo_drop)
     kSetRandomizer = 71,    // a = objects (bits 0-1) | weapon stats << 2, b = seed (re4_core_set_randomizer)
+    kSetSightSize = 73,     // a = size %, b = thickness % of the Requiem / dynamic crosshair (re4_core_set_sight_size)
     kStats = 72,            // -> a = 8; data: 8 ints (re4_core_stats)
     kSetLaserRgb = 67,      // a = 0xRRGGBB, -1 none (re4_core_set_laser_rgb)
     kSetHudMove = 68,       // a = x, b = y (re4_core_set_hud_move)

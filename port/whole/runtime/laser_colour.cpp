@@ -72,6 +72,7 @@ struct Cross {
     f32 gap;     // the dynamic crosshair: how far its marks stand from the aim
     int dyn;     // 1 the dynamic crosshair
     int req;     // 1 the Requiem crosshair (it opens like the dynamic one)
+    f32 sc, th;  // size and thickness (1 = as drawn)
     int kind;    // the Requiem crosshair's shape: 0 handgun, 1 diagonal marks, 2 shotgun brackets
 };
 
@@ -86,16 +87,16 @@ void drawCross(void* data)
     }
     if (c->req) {
         // the Requiem crosshair, in the 512 units of the screen; marks stand `gap` away from the aim and open with it
-        const f32 edge = 0.55f, g = c->gap;
+        const f32 edge = 0.55f * c->th, g = c->gap;
         f32 q[40][4];
         int n = 0;
         if (c->kind == 1) {
             // four diagonal marks of three small squares
-            const f32 d = 2.6f + g * 0.8f, sq = 0.55f;
+            const f32 d = (2.6f + g * 0.8f) * c->sc, sq = 0.55f * c->th;
             for (int sx = -1; sx <= 1; sx += 2) {
                 for (int sy = -1; sy <= 1; sy += 2) {
                     for (int i = 0; i < 3; i++) {
-                        const f32 px = c->x + sx * (d + i * 1.3f), py = c->y + sy * (d + i * 1.3f);
+                        const f32 px = c->x + sx * (d + i * 1.3f * c->sc), py = c->y + sy * (d + i * 1.3f * c->sc);
                         q[n][0] = px - sq;
                         q[n][1] = py - sq;
                         q[n][2] = px + sq;
@@ -106,20 +107,20 @@ void drawCross(void* data)
             }
         } else if (c->kind == 2) {
             // two brackets ( ) of seven small bars, wider as the aim opens
-            const f32 rad = 8.0f + g * 1.4f;
+            const f32 rad = (8.0f + g * 1.4f) * c->sc;
             for (int sx = -1; sx <= 1; sx += 2) {
                 for (int k = -3; k <= 3; k++) {
-                    const f32 px = c->x + sx * (rad + 0.25f * (9 - k * k) / 3.0f), py = c->y + k * 1.7f;
-                    q[n][0] = px - 0.5f;
-                    q[n][1] = py - 1.0f;
-                    q[n][2] = px + 0.5f;
-                    q[n][3] = py + 1.0f;
+                    const f32 px = c->x + sx * (rad + 0.25f * (9 - k * k) / 3.0f * c->sc), py = c->y + k * 1.7f * c->sc;
+                    q[n][0] = px - 0.5f * c->th;
+                    q[n][1] = py - 1.0f * c->sc;
+                    q[n][2] = px + 0.5f * c->th;
+                    q[n][3] = py + 1.0f * c->sc;
                     n++;
                 }
             }
         } else {
             // a tiny dot and four short marks
-            const f32 gap = 2.0f + g, len = 2.2f, half = 0.45f, dot = 0.45f;
+            const f32 gap = (2.0f + g) * c->sc, len = 2.2f * c->sc, half = 0.45f * c->th, dot = 0.45f * c->th;
             const f32 r[4][4] = {{-gap - len, -half, -gap, half}, {gap, -half, gap + len, half},
                                  {-half, -gap - len, half, -gap}, {-half, gap, half, gap + len}};
             for (int i = 0; i < 4; i++) {
@@ -147,7 +148,7 @@ void drawCross(void* data)
     }
     if (c->dyn) {
         // four marks and a dot (as RE4 Remake): the marks stand `gap` away from the aim, in the 512 units of the screen
-        const f32 gap = 1.4f + c->gap, len = 3.8f, half = 0.55f, edge = 0.6f, dot = 0.6f;
+        const f32 gap = (1.4f + c->gap) * c->sc, len = 3.8f * c->sc, half = 0.55f * c->th, edge = 0.6f * c->th, dot = 0.6f * c->th;
         const f32 r[4][4] = {{-gap - len, -half, -gap, half}, {gap, -half, gap + len, half},
                              {-half, -gap - len, half, -gap}, {-half, gap, half, gap + len}};
         re4_hud_quads_begin(c->vw, c->vh, 10);
@@ -277,6 +278,15 @@ f32 dynGap()
 extern "C" {
 
 // "Appearance": the laser's own colour 0xRRGGBB, or -1 for the chosen preset (any thread)
+// "Crosshair size": the Requiem and the dynamic crosshair's size and thickness in percent (villageNight4)
+volatile int gSightSize = 100, gSightThick = 100;
+
+void re4_core_set_sight_size(int size, int thick)
+{
+    gSightSize = size < 40 ? 40 : (size > 400 ? 400 : size);
+    gSightThick = thick < 40 ? 40 : (thick > 400 ? 400 : thick);
+}
+
 void re4_core_set_laser_rgb(int rgb)
 {
     gCustom = rgb < 0 ? -1 : (rgb & 0xFFFFFF);
@@ -356,6 +366,8 @@ void re4_aim_sight_frame(void)
     c->req = mode() == kReq;
     c->dyn = mode() == kDyn || c->req;
     c->kind = c->req ? reqKind() : 0;
+    c->sc = (f32) gSightSize / 100.0f;
+    c->th = (f32) gSightThick / 100.0f;
     c->gap = c->dyn ? dynGap() : 0.0f;
     u8 own[3] = {(u8) (gCustom >> 16), (u8) (gCustom >> 8), (u8) gCustom};
     const u8* rgb = gCustom >= 0 ? own : kCrossColour[colour()];

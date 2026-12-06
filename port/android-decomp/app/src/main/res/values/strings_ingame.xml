@@ -778,6 +778,9 @@
     <string name="ap_blue">Blue</string>
     <string name="ap_hud">HUD (life, ammo)</string>
     <string name="rd_title">Randomizer</string>
+    <string name="sight_title">Crosshair (Requiem and dynamic)</string>
+    <string name="sight_size">Size</string>
+    <string name="sight_thick">Thickness</string>
     <string name="rd_obj_off">Objects: OFF</string>
     <string name="rd_obj_same">Objects: same kind</string>
     <string name="rd_obj_chaos">Objects: chaos (weapons too)</string>

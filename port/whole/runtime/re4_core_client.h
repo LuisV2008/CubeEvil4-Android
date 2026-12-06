@@ -85,6 +85,7 @@ void re4ipc_set_neck_break(int on);  // 1.2.2
 void re4ipc_set_extras(int mask);
 void re4ipc_set_ammo_drop(int mode, int type);
 void re4ipc_set_randomizer(int flags, int seed);
+void re4ipc_set_sight_size(int size, int thick);
 int re4ipc_stats(int* out, int max);
 void re4ipc_set_laser_rgb(int rgb);
 void re4ipc_set_hud_move(int dx, int dy);

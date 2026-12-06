@@ -137,6 +137,7 @@ struct Core {
     void (*setExtras)(int);       // optional: "Auto-pickup" and "Slow motion (head)"
     void (*setAmmoDrop)(int, int);  // optional: "Enemy ammo"
     void (*setRandomizer)(int, int);  // optional: "Randomizer"
+    void (*setSightSize)(int, int);  // optional: the crosshair's size
     int (*stats)(int*, int);  // optional: "Achievements"
     void (*setLaserRgb)(int);       // optional: "Appearance"
     void (*setHudMove)(int, int);   // optional: "Appearance"
@@ -835,6 +836,7 @@ bool loadCore(std::string& problem)
     bind(core.setExtras, "re4_core_set_extras", false);
     bind(core.setAmmoDrop, "re4_core_set_ammo_drop", false);
     bind(core.setRandomizer, "re4_core_set_randomizer", false);
+    bind(core.setSightSize, "re4_core_set_sight_size", false);
     bind(core.stats, "re4_core_stats", false);
     bind(core.setLaserRgb, "re4_core_set_laser_rgb", false);
     bind(core.setHudMove, "re4_core_set_hud_move", false);
@@ -1063,6 +1065,9 @@ void serve()
             break;
         case kSetRandomizer:
             if (core.setRandomizer) core.setRandomizer(h.a, h.b);
+            break;
+        case kSetSightSize:
+            if (core.setSightSize) core.setSightSize(h.a, h.b);
             break;
         case kStats: {
             int data[8] = {};

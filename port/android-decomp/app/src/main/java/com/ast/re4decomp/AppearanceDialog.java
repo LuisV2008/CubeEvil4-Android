@@ -19,7 +19,7 @@ import android.widget.TextView;
  *  when the menu is closed. */
 final class AppearanceDialog extends Dialog {
   static final String LASER_ON = "apLaserOn", LASER_R = "apLaserR", LASER_G = "apLaserG", LASER_B = "apLaserB";
-  static final String REQ_HUD = "apReqHud", RD_OBJ = "rdObj", RD_STAT = "rdStat", RD_SEED = "rdSeed", HUD_X = "apHudX", HUD_Y = "apHudY", MAP_X = "apMapX", MAP_Y = "apMapY";
+  static final String REQ_HUD = "apReqHud", SIGHT_SIZE = "apSightSize", SIGHT_THICK = "apSightThick", RD_OBJ = "rdObj", RD_STAT = "rdStat", RD_SEED = "rdSeed", HUD_X = "apHudX", HUD_Y = "apHudY", MAP_X = "apMapX", MAP_Y = "apMapY";
   private static final int[][] PRESETS = {
       {255, 0, 0}, {255, 120, 0}, {255, 230, 0}, {0, 255, 0}, {0, 255, 255}, {0, 110, 255}, {170, 0, 255},
       {255, 0, 200}, {255, 255, 255}};
@@ -29,6 +29,7 @@ final class AppearanceDialog extends Dialog {
   private Button onButton;
   private Button rdObjBtn, rdStatBtn;
   private TextView rdSeedVal;
+  private TextView sightSizeVal, sightThickVal;
   private Button reqButton;
   private final TextView[] rgbValues = new TextView[3];
   private final TextView[] posValues = new TextView[4];
@@ -46,6 +47,7 @@ final class AppearanceDialog extends Dialog {
     CoreBridge.setHudMove(p.getInt(HUD_X, 0), p.getInt(HUD_Y, 0));
     CoreBridge.setMinimapMove(p.getInt(MAP_X, 0), p.getInt(MAP_Y, 0));
     CoreBridge.setRandomizer(p.getInt(RD_OBJ, 0) | (p.getInt(RD_STAT, 0) << 2), p.getInt(RD_SEED, 1));
+    CoreBridge.setSightSize(p.getInt(SIGHT_SIZE, 100), p.getInt(SIGHT_THICK, 100));
     CoreBridge.setReqHud(p.getBoolean(REQ_HUD, false) ? 1 : 0);
   }
 
@@ -187,6 +189,18 @@ final class AppearanceDialog extends Dialog {
     list.addView(heading(getContext().getString(R.string.ap_map)));
     posValues[2] = row(list, getContext().getString(R.string.ap_x), 1, 5, d -> move(MAP_X, d, -100, 100));
     posValues[3] = row(list, getContext().getString(R.string.ap_y), 1, 5, d -> move(MAP_Y, d, -100, 100));
+    // ----- the crosshair's size and thickness
+    list.addView(heading(getContext().getString(R.string.sight_title)));
+    sightSizeVal = row(list, getContext().getString(R.string.sight_size), 10, 50, d -> {
+      prefs.edit().putInt(SIGHT_SIZE, Math.max(40, Math.min(400, prefs.getInt(SIGHT_SIZE, 100) + d))).apply();
+      sendSight();
+      refresh();
+    });
+    sightThickVal = row(list, getContext().getString(R.string.sight_thick), 10, 50, d -> {
+      prefs.edit().putInt(SIGHT_THICK, Math.max(40, Math.min(400, prefs.getInt(SIGHT_THICK, 100) + d))).apply();
+      sendSight();
+      refresh();
+    });
     // ----- the randomizer
     list.addView(heading(getContext().getString(R.string.rd_title)));
     rdObjBtn = small("", v -> {
@@ -267,12 +281,18 @@ final class AppearanceDialog extends Dialog {
     posValues[3].setText(String.valueOf(prefs.getInt(MAP_Y, 0)));
   }
 
+  private void sendSight() {
+    CoreBridge.setSightSize(prefs.getInt(SIGHT_SIZE, 100), prefs.getInt(SIGHT_THICK, 100));
+  }
+
   private void sendRand() {
     CoreBridge.setRandomizer(prefs.getInt(RD_OBJ, 0) | (prefs.getInt(RD_STAT, 0) << 2), prefs.getInt(RD_SEED, 1));
   }
 
   private void refreshRand() {
     if (rdObjBtn == null) return;
+    sightSizeVal.setText(prefs.getInt(SIGHT_SIZE, 100) + "%");
+    sightThickVal.setText(prefs.getInt(SIGHT_THICK, 100) + "%");
     final int m = prefs.getInt(RD_OBJ, 0);
     rdObjBtn.setText(getContext().getString(m == 0 ? R.string.rd_obj_off : (m == 1 ? R.string.rd_obj_same : R.string.rd_obj_chaos)));
     rdObjBtn.setBackground(m != 0 ? shape(0xff3f7a46, 0xff9be0a5, 6) : shape(0xff2c362c, 0xff55705a, 6));

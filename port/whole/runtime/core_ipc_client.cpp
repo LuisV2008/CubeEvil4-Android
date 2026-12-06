@@ -1130,6 +1130,12 @@ void re4ipc_set_randomizer(int flags, int seed)
     post(kSetRandomizer, flags, seed, 0);
 }
 
+// The crosshair's size and thickness: to the core process, no reply
+void re4ipc_set_sight_size(int size, int thick)
+{
+    post(kSetSightSize, size, thick, 0);
+}
+
 // "Achievements": the counters of the core process (8 ints), 0 when it does not answer
 int re4ipc_stats(int* out, int max)
 {
