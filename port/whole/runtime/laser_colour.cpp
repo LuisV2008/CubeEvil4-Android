@@ -47,13 +47,13 @@ volatile int gColour = -1;  // -1 not read yet; 0 default (red), 1 blue, 2 green
 volatile int gCustom = -1;  // "Appearance" (1.2.4 villageNight4): 0xRRGGBB of the own colour, -1 none
 volatile int gMode = -1;    // -1 not read yet; 0 laser beam (the game's), 1 laser dot, 2 crosshair, 3 off
 
-enum { kBeam = 0, kDot = 1, kCross = 2, kOff = 3, kDyn = 4 };  // kDyn: villageNight4, the dynamic crosshair
+enum { kBeam = 0, kDot = 1, kCross = 2, kOff = 3, kDyn = 4, kReq = 5 };  // kReq: villageNight4, the Requiem crosshair  // kDyn: villageNight4, the dynamic crosshair
 
 int mode()
 {
     if (gMode < 0) {
         const char* e = getenv("RE4_LASER_MODE");
-        gMode = e && *e >= '0' && *e <= '4' ? *e - '0' : kBeam;
+        gMode = e && *e >= '0' && *e <= '5' ? *e - '0' : kBeam;
         if (gMode)
             re4_log("aim sight: %d (RE4_LASER_MODE)", gMode);
     }
@@ -71,6 +71,8 @@ struct Cross {
     u8 r, g, b;
     f32 gap;     // the dynamic crosshair: how far its marks stand from the aim
     int dyn;     // 1 the dynamic crosshair
+    int req;     // 1 the Requiem crosshair (it opens like the dynamic one)
+    int kind;    // the Requiem crosshair's shape: 0 handgun, 1 diagonal marks, 2 shotgun brackets
 };
 
 // the plus in the laser's colour (Default red, Blue, Green, Yellow), a thin dark edge so it shows on bright walls too
@@ -80,6 +82,67 @@ void drawCross(void* data)
 {
     const Cross* c = (const Cross*) data;
     if (!c) {
+        return;
+    }
+    if (c->req) {
+        // the Requiem crosshair, in the 512 units of the screen; marks stand `gap` away from the aim and open with it
+        const f32 edge = 0.55f, g = c->gap;
+        f32 q[40][4];
+        int n = 0;
+        if (c->kind == 1) {
+            // four diagonal marks of three small squares
+            const f32 d = 2.6f + g * 0.8f, sq = 0.55f;
+            for (int sx = -1; sx <= 1; sx += 2) {
+                for (int sy = -1; sy <= 1; sy += 2) {
+                    for (int i = 0; i < 3; i++) {
+                        const f32 px = c->x + sx * (d + i * 1.3f), py = c->y + sy * (d + i * 1.3f);
+                        q[n][0] = px - sq;
+                        q[n][1] = py - sq;
+                        q[n][2] = px + sq;
+                        q[n][3] = py + sq;
+                        n++;
+                    }
+                }
+            }
+        } else if (c->kind == 2) {
+            // two brackets ( ) of seven small bars, wider as the aim opens
+            const f32 rad = 8.0f + g * 1.4f;
+            for (int sx = -1; sx <= 1; sx += 2) {
+                for (int k = -3; k <= 3; k++) {
+                    const f32 px = c->x + sx * (rad + 0.25f * (9 - k * k) / 3.0f), py = c->y + k * 1.7f;
+                    q[n][0] = px - 0.5f;
+                    q[n][1] = py - 1.0f;
+                    q[n][2] = px + 0.5f;
+                    q[n][3] = py + 1.0f;
+                    n++;
+                }
+            }
+        } else {
+            // a tiny dot and four short marks
+            const f32 gap = 2.0f + g, len = 2.2f, half = 0.45f, dot = 0.45f;
+            const f32 r[4][4] = {{-gap - len, -half, -gap, half}, {gap, -half, gap + len, half},
+                                 {-half, -gap - len, half, -gap}, {-half, gap, half, gap + len}};
+            for (int i = 0; i < 4; i++) {
+                q[n][0] = c->x + r[i][0];
+                q[n][1] = c->y + r[i][1];
+                q[n][2] = c->x + r[i][2];
+                q[n][3] = c->y + r[i][3];
+                n++;
+            }
+            q[n][0] = c->x - dot;
+            q[n][1] = c->y - dot;
+            q[n][2] = c->x + dot;
+            q[n][3] = c->y + dot;
+            n++;
+        }
+        re4_hud_quads_begin(c->vw, c->vh, n * 2);
+        for (int i = 0; i < n; i++) {
+            re4_hud_quad(q[i][0] - edge, q[i][1] - edge, q[i][2] + edge, q[i][3] + edge, 0, 0, 0, 90);
+        }
+        for (int i = 0; i < n; i++) {
+            re4_hud_quad(q[i][0], q[i][1], q[i][2], q[i][3], c->r, c->g, c->b, 225);
+        }
+        re4_hud_quads_end();
         return;
     }
     if (c->dyn) {
@@ -161,6 +224,20 @@ int gPrevAmmo = -1, gPrevWep = -1;
 u32 gDynFrame;
 bool gPrevPos;
 
+// the Requiem crosshair's shape by the weapon in hand: 1 the Requiem and the magnums, 2 the shotguns, 0 the rest
+int reqKind()
+{
+    const int id = (int) ItemMgr.weaponId();
+    const int bullet = (int) WeaponId2BulletId((ITEM_ID) id, 0);
+    if (id == 0x37 || id == 0x29 || bullet == (int) WeaponId2BulletId((ITEM_ID) 0x29, 0)) {
+        return 1;
+    }
+    if (bullet == (int) WeaponId2BulletId((ITEM_ID) 0x2C, 0)) {
+        return 2;
+    }
+    return 0;
+}
+
 f32 dynGap()
 {
     if (pG->Frame_cnt - gDynFrame > 3u) {
@@ -211,13 +288,13 @@ void re4_core_set_laser_colour(int c)
 {
     const int colourWanted = c & 15, modeWanted = (c >> 4) & 15;
     const int want = colourWanted <= 3 ? colourWanted : 0;
-    const int wantMode = modeWanted <= 4 ? modeWanted : kBeam;
+    const int wantMode = modeWanted <= 5 ? modeWanted : kBeam;
     if (gColour != want)
         re4_log("laser sight: colour %d", want);
     gColour = want;
     if (gMode != wantMode)
         re4_log("aim sight: %s", wantMode == kBeam ? "laser beam" : wantMode == kDot ? "laser dot" :
-                                 wantMode == kCross ? "crosshair" : wantMode == kDyn ? "dynamic crosshair" : "off");
+                                 wantMode == kCross ? "crosshair" : wantMode == kDyn ? "dynamic crosshair" : wantMode == kReq ? "Requiem crosshair" : "off");
     gMode = wantMode;
 }
 
@@ -225,7 +302,7 @@ void re4_core_set_laser_colour(int c)
 int re4_laser_beam(const Vec* aim)
 {
     const int m = mode();
-    if ((m == kCross || m == kDyn) && aim) {
+    if ((m == kCross || m == kDyn || m == kReq) && aim) {
         gCross = *aim;
         gCrossOn = true;
     }
@@ -254,7 +331,7 @@ void re4_aim_sight_frame(void)
         return;
     }
     gCrossOn = false;
-    if ((mode() != kCross && mode() != kDyn) || !pG || re4_hud_off_now()) {
+    if ((mode() != kCross && mode() != kDyn && mode() != kReq) || !pG || re4_hud_off_now()) {
         return;
     }
     Vec scr;
@@ -276,7 +353,9 @@ void re4_aim_sight_frame(void)
     c->y = y;
     c->vw = vw;
     c->vh = vh;
-    c->dyn = mode() == kDyn;
+    c->req = mode() == kReq;
+    c->dyn = mode() == kDyn || c->req;
+    c->kind = c->req ? reqKind() : 0;
     c->gap = c->dyn ? dynGap() : 0.0f;
     u8 own[3] = {(u8) (gCustom >> 16), (u8) (gCustom >> 8), (u8) gCustom};
     const u8* rgb = gCustom >= 0 ? own : kCrossColour[colour()];

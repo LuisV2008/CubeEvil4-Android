@@ -1670,8 +1670,8 @@ final class CoreMenu extends Dialog {
     // only, a small crosshair or none (runtime/laser_colour.cpp, patch 0272)
     selector(laserRow, R.string.ingame_aim_sight, new String[] {s(R.string.ingame_aim_sight_beam),
         s(R.string.ingame_aim_sight_dot), s(R.string.ingame_aim_sight_cross), s(R.string.ingame_off),
-        s(R.string.ingame_aim_sight_dyn)},
-        Math.max(0, Math.min(4, input.getInt(CoreActivity.AIM_SIGHT, 0))), 0, step -> {
+        s(R.string.ingame_aim_sight_dyn), s(R.string.ingame_aim_sight_req)},
+        Math.max(0, Math.min(5, input.getInt(CoreActivity.AIM_SIGHT, 0))), 0, step -> {
           input.edit().putInt(CoreActivity.AIM_SIGHT, step).apply();
           CoreBridge.setLaserColour(CoreActivity.laserSight(input));
         });
