@@ -134,6 +134,7 @@ struct Core {
     void (*setFirstPersonView)(int, int);   // optional (1.1.8): "First person" eye height and forward offset
     void (*setLeonJacket)(int);   // optional (cores since 17.11.2026, 1.0): the cheat "Leon's jacket"
     void (*setNeckBreak)(int);    // optional (cores since 1.2.2): the cheat "HUNK's neck break"
+<<<<<<< HEAD
     void (*setExtras)(int);       // optional: "Auto-pickup" and "Slow motion (head)"
     void (*setAmmoDrop)(int, int);  // optional: "Enemy ammo"
     void (*setRandomizer)(int, int);  // optional: "Randomizer"
@@ -142,6 +143,9 @@ struct Core {
     void (*setLaserRgb)(int);       // optional: "Appearance"
     void (*setHudMove)(int, int);   // optional: "Appearance"
     void (*setReqHud)(int);         // optional: "Requiem HUD"
+=======
+    void (*setRecordingMode)(int);  // optional (cores since 1.2.9): "Recording mode"
+>>>>>>> upstream/master
     void (*mouseMenu)(float, float, int);  // optional (cores since 1.1.0): the mouse in the game's menus
     void (*quickReload)(void);    // optional (cores since 1.1.0): one reload without the aim
     void (*photoMode)(int, int);  // optional (cores since 1.1.0): photo mode
@@ -833,6 +837,7 @@ bool loadCore(std::string& problem)
     bind(core.setLeonJacket, "re4_core_set_leon_jacket", false);
     bind(core.setFirstPersonView, "re4_core_set_first_person_view", false);
     bind(core.setNeckBreak, "re4_core_set_neck_break", false);
+<<<<<<< HEAD
     bind(core.setExtras, "re4_core_set_extras", false);
     bind(core.setAmmoDrop, "re4_core_set_ammo_drop", false);
     bind(core.setRandomizer, "re4_core_set_randomizer", false);
@@ -841,6 +846,9 @@ bool loadCore(std::string& problem)
     bind(core.setLaserRgb, "re4_core_set_laser_rgb", false);
     bind(core.setHudMove, "re4_core_set_hud_move", false);
     bind(core.setReqHud, "re4_core_set_req_hud", false);
+=======
+    bind(core.setRecordingMode, "re4_core_set_recording_mode", false);
+>>>>>>> upstream/master
     bind(core.mouseMenu, "re4_core_mouse_menu", false);
     bind(core.quickReload, "re4_core_quick_reload", false);
     bind(core.photoMode, "re4_core_photo_mode", false);
@@ -1057,6 +1065,7 @@ void serve()
         case kNeckBreak:
             if (core.setNeckBreak) core.setNeckBreak(h.a);
             break;
+<<<<<<< HEAD
         case kSetExtras:
             if (core.setExtras) core.setExtras(h.a);
             break;
@@ -1083,6 +1092,10 @@ void serve()
             break;
         case kSetReqHud:
             if (core.setReqHud) core.setReqHud(h.a);
+=======
+        case kRecordingMode:
+            if (core.setRecordingMode) core.setRecordingMode(h.a);
+>>>>>>> upstream/master
             break;
         case kRtShadows:
             reply(h.id, core.rtShadows ? core.rtShadows() : 0, "");

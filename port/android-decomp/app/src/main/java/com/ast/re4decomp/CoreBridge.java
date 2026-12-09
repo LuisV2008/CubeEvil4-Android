@@ -171,10 +171,11 @@ public final class CoreBridge {
   /** "Reload without aiming" (1.1.0, keyboard): one reload through the game's own direct reload (patch 0241). */
   public static native void quickReload();
   /** "Quick weapon switch" (1.1.7, runtime/quick_weapon.cpp): `how` 0x40000000 | on | grenades << 1 the menu's
-   *  switches, +1 / -1 the next / previous weapon of the case, 101..109 its 1st..9th (the keyboard's 1..9). */
+   *  switches, +1 / -1 the next / previous weapon of the case, 101..109 its 1st..9th (the keyboard's 1..9), +2 / -2 the
+   *  next / previous of the grenades (1.2.8; with the Mine Thrower until 1.2.8). */
   public static native void quickWeapon(int how);
   /** The quick weapon switch's state (QuickWeaponLabel): out[0] the switches done, out[1] the last one's place, out[2]
-   *  the case's count, out[3..6] the picture's box on the surface (x, y, width, height in its buffer's pixels),
+   *  the count of its list (| 0x10000: the grenades', 1.2.8), out[3..6] the picture's box on the surface (x, y, width, height in its buffer's pixels),
    *  out[7], out[8] the life gauge's left end and lowest line there (-1: not known); `out` holds 9. Returns the last
    *  weapon's name, null with a core without it. */
   public static native String quickWeaponState(int[] out);
@@ -454,6 +455,7 @@ public final class CoreBridge {
    *  Ganado with HUNK's neck break from The Mercenaries (always fatal); with a parasite out, kneeling or from behind his
    *  own kick and suplex. */
   public static native void setNeckBreak(boolean on);
+<<<<<<< HEAD
   public static native void setExtras(int mask);
   public static native void setAmmoDrop(int mode, int type);
   public static native void setRandomizer(int flags, int seed);
@@ -463,6 +465,11 @@ public final class CoreBridge {
   public static native void setHudMove(int dx, int dy);
   public static native void setReqHud(int on);
   public static native void setMinimapMove(int dx, int dy);
+=======
+  /** "Recording mode" (1.2.9; runtime/photo_mode.cpp, patch 0277): the core leaves out the life gauge with the ammo,
+   *  the plain action prompts and the enemies' health bars; the quick-time prompts and the subtitles stay. */
+  public static native void setRecordingMode(boolean on);
+>>>>>>> upstream/master
   /**
    * A tap on the picture at (x, y) pixels of the surface (CoreActivity): the core uses it in the
    * game's sub screens (runtime/menu_touch.cpp: tabs, the attache case, its command menu); cores

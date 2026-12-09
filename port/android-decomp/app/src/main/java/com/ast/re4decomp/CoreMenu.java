@@ -138,10 +138,18 @@ final class CoreMenu extends Dialog {
     void rapidFireChanged(int mode);
     /** "Knife parry" (1.1.8, Assists; CoreActivity.KNIFE_PARRY holds it): a knife slash just before a Ganado's swing. */
     default void knifeParryChanged(boolean on) { }
+    /** "Custom skins" on the Controls page: the dialog to import and use skins of the touch controls. */
+    default void touchSkinsDialog() { }
     /** "Quick weapon switch" (1.1.7; since 1.2.1 CoreActivity.QUICK_WEAPON_MODE: 0 off, 1 the D-pad only, 2 a swipe on
-     *  the life gauge only, 3 both) and its "Grenades in the cycle". */
+     *  the life gauge only, 3 both) and its "Grenades" (since 1.2.8 CoreActivity.QUICK_WEAPON_GRENADE_MODE: 0 off, 1 in
+     *  the cycle, 2 on the D-pad's up and down; until 1.2.7 the switch "Grenades in the cycle"). */
     default void quickWeaponModeChanged(int mode) { }
-    default void quickWeaponGrenadesChanged(boolean on) { }
+    default void quickWeaponGrenadesChanged(int mode) { }
+    /** "Recording mode" (1.2.9, Display, Optional features, beside "Photo mode"): on now (never kept: off at every
+     *  start). */
+    default boolean recordingMode() { return false; }
+    /** "Recording mode" switched (the host hides or shows the HUD's parts and tells the core). */
+    default void recordingModeChanged(boolean on) { }
     /** The cheat "Costumes · Leon's jacket" (1.0): Leon keeps his brown jacket (CoreBridge.setLeonJacket). */
     void leonJacketChanged(boolean on);
     /** The European discs are imported: the home page offers "Game language". */
@@ -1370,8 +1378,14 @@ final class CoreMenu extends Dialog {
     pickups[0].setEnabled(graphics.getBoolean("minimap", false));
     // "Photo mode" (1.1.0, wish of the project owner, 19.11.2026): L3, the keyboard's P or this menu's button freeze the
     // game and free the camera (PhotoMode); since 1.1.6 the wide button under the minimap's row
-    toggle(buttonsRow(features), R.string.ingame_photo_mode,
+    MenuLayout.Buttons photoRow = buttonsRow(features);
+    toggle(photoRow, R.string.ingame_photo_mode,
         graphics.getBoolean(CoreActivity.PHOTO_MODE, false), on -> graphics.edit().putBoolean(CoreActivity.PHOTO_MODE, on).apply());
+    // "Recording mode" (1.2.9, the project owner 07.12.2026, "Wie empfohlen"): beside photo mode; the HUD's parts away
+    // for clean recordings while the game goes on (CoreActivity.setRecording); not kept, off at every start
+    toggle(photoRow, R.string.ingame_recording_mode, host != null && host.recordingMode(), on -> {
+      if (host != null) host.recordingModeChanged(on);
+    });
     // the Information HUD (0.99.11, wish of the project owner, 12.11.2026; before the FPS display, here since
     // 04.11.2026): each press moves it on (wish of the project owner, 05.11.2026: it covered the minimap): off, bottom
     // left, bottom centre, top left, top centre, off again; while it is on, check boxes under it choose what it shows
@@ -1409,6 +1423,7 @@ final class CoreMenu extends Dialog {
     help(R.string.ingame_minimap_pickups_help);
     help(R.string.ingame_skip_intro_help);
     help(R.string.ingame_photo_mode_help);
+    help(R.string.ingame_recording_mode_help);
   }
   /** One of the Information HUD's check boxes (InfoHud): on until cleared (the temperature and the battery off until
    *  ticked), the HUD takes it at once. */
@@ -1478,6 +1493,9 @@ final class CoreMenu extends Dialog {
         host == null ? TouchStyle.DEFAULT_LOOK : host.touchLook(), Integer.MAX_VALUE, look -> host.touchLookChanged(look));
     help(R.string.ingame_touch_help);
     help(R.string.ingame_button_style_help);
+    // custom skins of the touch controls, imported from a JSON file (TouchSkinFile / TouchSkinUi)
+    MenuLayout.Buttons skinRow = cheatRow(labelledOptions(R.string.skins_label));
+    cellAction(skinRow, s(R.string.skins_open), v -> { if (host != null) host.touchSkinsDialog(); });
     // the gyro in a section of its own, above the comfort controls (wishes of the project owner, 30.10.2026)
     heading(R.string.ingame_motion);
     boolean gyro = GyroAim.available(getContext()), gyroOn = gyro && input.getBoolean(CoreActivity.GYRO_AIM, false);
@@ -1563,8 +1581,12 @@ final class CoreMenu extends Dialog {
     selector(quickRow, R.string.ingame_quick_weapon, texts(new int[] {R.string.ingame_off, R.string.ingame_quick_dpad,
         R.string.ingame_quick_swipe, R.string.ingame_quick_both}), CoreActivity.quickWeaponMode(input), 0,
         next -> host.quickWeaponModeChanged(next));
-    toggle(quickRow, R.string.ingame_quick_weapon_grenades,
-        input.getBoolean(CoreActivity.QUICK_WEAPON_GRENADES, false), on -> host.quickWeaponGrenadesChanged(on));
+    // (1.2.8, the project owner, 06.12.2026) "Grenades in the cycle" became a selector: Off › In the cycle › On D-pad
+    // up/down (the grenades a list of their own on up and down, until 1.2.8 with the Mine Thrower); "On" of before is
+    // "In the cycle"
+    selector(quickRow, R.string.ingame_quick_grenades, texts(new int[] {R.string.ingame_off,
+        R.string.ingame_grenades_cycle, R.string.ingame_grenades_up_down}), CoreActivity.quickWeaponGrenades(input), 0,
+        next -> host.quickWeaponGrenadesChanged(next));
     // "Gentler QTEs" (wish of the project owner, 14.11.2026: Professional's quick-time events "not to be done by touch,
     // just about with a controller"): on by default; since 1.1.8 (the project owner, 28.11.2026) the whole width at the
     // comfort controls' end, under the quick weapon switch
@@ -1756,7 +1778,8 @@ final class CoreMenu extends Dialog {
       R.string.ingame_act_slash, R.string.ingame_act_ashley, R.string.ingame_act_inventory, R.string.ingame_act_map,
       R.string.ingame_act_options, R.string.ingame_act_menu, R.string.ingame_act_c_up, R.string.ingame_act_c_down,
       R.string.ingame_act_c_left, R.string.ingame_act_c_right, R.string.ingame_act_next_weapon,
-      R.string.ingame_act_prev_weapon};
+      R.string.ingame_act_prev_weapon, R.string.ingame_act_minimap, R.string.ingame_act_next_grenade,
+      R.string.ingame_act_prev_grenade, R.string.ingame_act_recording_mode};
 
   /** An action's name; the app menu's says "held: debug menu" only with the debug build's discs (the retail discs
    *  have none, 06.11.2026). */

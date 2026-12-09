@@ -175,6 +175,20 @@ final class TouchControls implements CoreTouch.Host {
   /** The four skins for L's and R's width on this screen (the same IDs again: RetroTouch replaces them in place). */
   private void registerSkins() {
     for (com.ast.retrotouch.RetroTouchSkin skin : TouchStyle.skins(shoulder)) view.registerSkin(skin);
+    // the imported skins (TouchSkinFile), after the four of the app
+    for (com.ast.retrotouch.RetroTouchSkin skin : TouchSkinFile.load(view.getContext())) view.registerSkin(skin);
+  }
+
+  /** An imported skin, registered at once. */
+  void addSkin(com.ast.retrotouch.RetroTouchSkin skin) { view.registerSkin(skin); }
+
+  /** The skin ID in use. */
+  String skinId() { return view.getSkin(); }
+
+  /** A skin by its ID, at once (RetroTouch saves the choice). */
+  void useSkin(String id) {
+    view.setSkin(id);
+    Log.i(CoreActivity.TAG, "touch controls: skin " + view.getSkin() + " (imported skins)");
   }
 
   /**

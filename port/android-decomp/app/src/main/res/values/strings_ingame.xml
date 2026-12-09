@@ -93,6 +93,8 @@
     <string name="ingame_skip_intro_help">Skip intro: at the start the game goes straight to its title menu, without the logos and the health warning (from the next start).</string>
     <string name="ingame_photo_mode">Photo mode</string>
     <string name="ingame_photo_mode_help">Photo mode: L3 (press the left stick) on a controller, P on a keyboard, or the \"Photo mode\" button at the top of this menu freezes the game and frees the camera; it moves through the whole room and stops at walls. The HUD, Leon, Ashley and the enemies can be hidden one by one, L and R switch camera effects. In photo mode SELECT opens this menu for filters and effects. With this on, L3 and P belong to photo mode. Not in cutscenes, films, menus or while saving. Take the picture with your device\'s screenshot.</string>
+    <string name="ingame_recording_mode">Recording mode</string>
+    <string name="ingame_recording_mode_help">Recording mode: hides the HUD for clean recordings while you play on: the life gauge with the ammo, the action prompts (open, talk, climb …), the Information HUD, the quick weapon switch\'s label, the minimap, the enemy health bars and short notes. The touch controls turn invisible but keep working in their places. The crosshair, the laser, the QTE prompts, the subtitles and all menus stay. No setting changes. Off again at every start; the Button Mapping has \"Recording Mode On/Off\" for a key. Record with your device\'s screen recording.</string>
     <string name="ingame_photo_title">Photo mode</string>
     <string name="ingame_photo_hud">HUD</string>
     <string name="ingame_photo_leon">Leon</string>
@@ -737,13 +739,13 @@
     <string name="ingame_custom_music">Custom music (restart)</string>
     <string name="ingame_custom_music_help">Custom music: plays your own MP3 or WAV songs instead of the game music. Choose them on the start screen with the Custom Music button. After turning this on or off, or changing songs, close the app completely and open it again. Turn it off to hear the original music; your songs are kept. Your game discs are not changed.</string>
     <string name="ingame_quick_weapon">Quick weapon switch</string>
-    <string name="ingame_quick_weapon_grenades">Grenades in the cycle</string>
     <string name="ingame_quick_dpad">D-pad only</string>
     <string name="ingame_quick_swipe">Swipe only</string>
     <string name="ingame_quick_both">D-pad and swipe</string>
-    <string name="ingame_quick_weapon_help">Quick weapon switch: change the weapon without opening the case, in the case\'s order (top left to bottom right); the knife keeps its own button. Controller: D-pad left and right (not while aiming; the stick still walks and turns) or the keys you map to \"Next Weapon\" and \"Previous Weapon\". Keyboard: 1 to 9 pick a weapon, the mouse wheel goes through them (outside the scope). Touch: a tap on the round life gauge picks the next weapon, a swipe on it to the left the next, to the right the previous. D-pad only, Swipe only, D-pad and swipe: which of the two switches (Swipe: the tap and the swipe on the life gauge); the mapped keys, the keyboard and the mouse wheel switch whenever it is not Off. Grenades in the cycle: the grenades too.</string>
+    <string name="ingame_quick_weapon_help">Quick weapon switch: change the weapon without opening the case, in the case\'s order (top left to bottom right); the knife keeps its own button. Controller: D-pad left and right (not while aiming; the stick still walks and turns) or the keys you map to \"Next Weapon\" and \"Previous Weapon\". Keyboard: 1 to 9 pick a weapon, the mouse wheel goes through them (outside the scope). Touch: a tap on the round life gauge picks the next weapon, a swipe on it to the left the next, to the right the previous. D-pad only, Swipe only, D-pad and swipe: which of the two switches (Swipe: the tap and the swipe on the life gauge); the mapped keys, the keyboard and the mouse wheel switch whenever it is not Off. Grenades: Off leaves them out; In the cycle puts them between the weapons; On D-pad up/down: up and down go through the hand, incendiary and flash grenades (each kind once, only those in the case), left and right through all the weapons, the Mine Thrower too. The keys you map to \"Next Grenade\" and \"Previous Grenade\" go through that list with every setting.</string>
     <string name="ingame_act_next_weapon">Next Weapon</string>
     <string name="ingame_act_prev_weapon">Previous Weapon</string>
+<<<<<<< HEAD
     <string name="ingame_first_person">First person</string>
     <string name="ingame_first_person_help">First person: the camera sits at the eyes of Leon while you walk and aim. Experimental: the head may show or clip. Cutscenes are unchanged.</string>
     <string name="ingame_survival">Survival (Mercenaries)</string>
@@ -801,4 +803,30 @@
     <string name="ingame_fp_hide">First person: hide (0 nothing, 1 head, 2 to 4 body too)</string>
     <string name="ingame_cheat_sort">Sort case</string>
     <string name="ingame_cheat_sort_failed">The case could not be sorted: nothing was changed.</string>
+=======
+    <string name="ingame_act_minimap">Minimap On/Off</string>
+    <string name="ingame_act_next_grenade">Next Grenade</string>
+    <string name="ingame_act_prev_grenade">Previous Grenade</string>
+    <string name="ingame_act_recording_mode">Recording Mode On/Off</string>
+    <string name="ingame_minimap_on">Minimap on</string>
+    <string name="ingame_minimap_off">Minimap off</string>
+    <string name="ingame_quick_grenades">Grenades</string>
+    <string name="ingame_grenades_cycle">In the cycle</string>
+    <string name="ingame_grenades_up_down">On D-pad up/down</string>
+>>>>>>> upstream/master
+    <string name="skins_label">Custom skins</string>
+    <string name="skins_open">Import / use</string>
+    <string name="skins_title">Custom control skins</string>
+    <string name="skins_import">Import</string>
+    <string name="skins_mine">My skins</string>
+    <string name="skins_close">Close</string>
+    <string name="skins_back">Back</string>
+    <string name="skins_use">Use</string>
+    <string name="skins_delete">Delete</string>
+    <string name="skins_none">No imported skins yet.</string>
+    <string name="skins_deleted">Skin deleted.</string>
+    <string name="skins_applied">Skin in use: %1$s</string>
+    <string name="skins_imported">Skin imported and in use: %1$s</string>
+    <string name="skins_failed">Skin not imported</string>
+    <string name="skins_help">Import a .json file with the design of your touch buttons. Once imported it is used at once; the editor\'s style button (the gear at the top right) also goes through it.\n\nWHAT CAN CHANGE\n- Colors (#RRGGBB): fill, border and icon, also when pressed (pressed_*) and when latched (latched_*, L, R and B).\n- Every button (a, b, x, y, z, l, r, start, menu, r3, cstick, zoomin, zoomout, aimstick, knifestick): label, icon, shape, aspect (width over height), rotation, offset and its own colors.\n- Shapes: round, rectangle, rounded_rect, capsule, kidney, bumper, trigger, shoulder.\n- Icons: hand, footprints, user, briefcase, map, knife, crosshair, pause, menu, cross, circle, square, triangle, arrow_up/down/left/right, chevron_up/down/left/right, plus, minus; or your own drawing with icon_paths (SVG strokes in a 24 x 24 box).\n- D-pad (dpad): style cross or four_buttons, its 4 icons and colors.\n- Move stick (move_stick) and the stick gate: round or octagon.\n\nWHAT CANNOT CHANGE\nPictures (PNG), fonts, and the size or place of the buttons (move those in the controls editor).\n\nMaximum 64 KB and 20 skins. A wrong field is reported when importing and nothing is saved. The file requiem.json is an example.</string>
 </resources>

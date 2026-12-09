@@ -84,6 +84,8 @@
     <string name="ingame_skip_intro_help">Saltar la intro: al iniciar, el juego va directamente a su menú principal, sin los logotipos ni el aviso de salud (desde el próximo inicio).</string>
     <string name="ingame_photo_mode">Modo foto</string>
     <string name="ingame_photo_mode_help">Modo foto: L3 (pulsar el stick izquierdo) en el mando, P en el teclado o el botón «Modo foto» arriba en este menú congela el juego y libera la cámara; recorre toda la sala y se detiene en las paredes. El HUD, Leon, Ashley y los enemigos se pueden ocultar uno a uno; L y R cambian los efectos de cámara. En el modo foto, SELECT abre este menú para filtros y efectos. Con esto activado, L3 y P son del modo foto. No en escenas, películas, menús ni al guardar. Haz la foto con la captura de pantalla de tu dispositivo.</string>
+    <string name="ingame_recording_mode">Modo grabación</string>
+    <string name="ingame_recording_mode_help">Modo grabación: oculta el HUD para grabaciones limpias mientras sigues jugando: el indicador de vida con la munición, los avisos de acción (abrir, hablar, trepar …), el HUD de información, el indicador del cambio rápido de arma, el minimapa, las barras de vida de enemigos y los avisos breves. Los controles táctiles se vuelven invisibles pero siguen funcionando en su sitio. La mira, el láser, los avisos de QTE, los subtítulos y todos los menús se quedan. No cambia ningún ajuste. Vuelve a estar desactivado en cada inicio; en la asignación de botones está «Activar/desactivar modo grabación» para una tecla. Graba con la grabación de pantalla de tu dispositivo.</string>
     <string name="ingame_photo_title">Modo foto</string>
     <string name="ingame_photo_hud">HUD</string>
     <string name="ingame_photo_leon">Leon</string>
@@ -721,13 +723,13 @@
     <string name="ingame_lang_bad_zip">No se puede leer el archivo ZIP (dañado, cifrado o comprimido de otra forma). Descomprímelo en un PC e importa la carpeta.</string>
     <string name="ingame_lang_read_failed">No se pudo leer el paquete: %1$s</string>
     <string name="ingame_quick_weapon">Cambio rápido de arma</string>
-    <string name="ingame_quick_weapon_grenades">Granadas en el ciclo</string>
     <string name="ingame_quick_dpad">Solo cruceta</string>
     <string name="ingame_quick_swipe">Solo deslizar</string>
     <string name="ingame_quick_both">Cruceta y deslizar</string>
-    <string name="ingame_quick_weapon_help">Cambio rápido de arma: cambia de arma sin abrir el maletín, en el orden del maletín (de arriba a la izquierda a abajo a la derecha); el cuchillo mantiene su propio botón. Mando: cruceta izquierda y derecha (no al apuntar; el stick sigue moviendo y girando) o las teclas que asignes a \"Arma siguiente\" y \"Arma anterior\". Teclado: del 1 al 9 eligen un arma, la rueda del ratón las recorre (fuera de la mira). Táctil: tocar el indicador de vida redondo elige la siguiente arma; deslizar sobre él hacia la izquierda la siguiente, hacia la derecha la anterior. Solo cruceta, Solo deslizar, Cruceta y deslizar: cuál de los dos cambia de arma (deslizar: tocar y deslizar sobre el indicador de vida); las teclas asignadas, el teclado y la rueda del ratón cambian siempre que no esté en Desactivado. Granadas en el ciclo: también las granadas.</string>
+    <string name="ingame_quick_weapon_help">Cambio rápido de arma: cambia de arma sin abrir el maletín, en el orden del maletín (de arriba a la izquierda a abajo a la derecha); el cuchillo mantiene su propio botón. Mando: cruceta izquierda y derecha (no al apuntar; el stick sigue moviendo y girando) o las teclas que asignes a \"Arma siguiente\" y \"Arma anterior\". Teclado: del 1 al 9 eligen un arma, la rueda del ratón las recorre (fuera de la mira). Táctil: tocar el indicador de vida redondo elige la siguiente arma; deslizar sobre él hacia la izquierda la siguiente, hacia la derecha la anterior. Solo cruceta, Solo deslizar, Cruceta y deslizar: cuál de los dos cambia de arma (deslizar: tocar y deslizar sobre el indicador de vida); las teclas asignadas, el teclado y la rueda del ratón cambian siempre que no esté en Desactivado. Granadas: Desactivado las deja fuera; En el ciclo las pone entre las armas; Cruceta arriba/abajo: arriba y abajo recorren la granada de mano, la incendiaria y la cegadora (cada tipo una vez, solo lo que hay en el maletín), izquierda y derecha todas las armas, también el lanzaminas. Las teclas que asignes a \"Granada siguiente\" y \"Granada anterior\" recorren esa lista con cualquier ajuste.</string>
     <string name="ingame_act_next_weapon">Arma siguiente</string>
     <string name="ingame_act_prev_weapon">Arma anterior</string>
+<<<<<<< HEAD
     <string name="ingame_first_person">Primera persona</string>
     <string name="ingame_first_person_help">Primera persona: la cámara se coloca a la altura de los ojos de Leon al caminar y apuntar. Experimental: la cabeza puede verse o cortarse. Las escenas no cambian.</string>
     <string name="ingame_survival">Supervivencia (Mercenarios)</string>
@@ -785,4 +787,30 @@
     <string name="ingame_fp_hide">Primera persona: ocultar (0 nada, 1 cabeza, 2 a 4 también el cuerpo)</string>
     <string name="ingame_cheat_sort">Ordenar maletín</string>
     <string name="ingame_cheat_sort_failed">No se pudo ordenar el maletín: no se cambió nada.</string>
+=======
+    <string name="ingame_act_minimap">Mostrar/ocultar minimapa</string>
+    <string name="ingame_act_next_grenade">Granada siguiente</string>
+    <string name="ingame_act_prev_grenade">Granada anterior</string>
+    <string name="ingame_act_recording_mode">Activar/desactivar modo grabación</string>
+    <string name="ingame_minimap_on">Minimapa activado</string>
+    <string name="ingame_minimap_off">Minimapa desactivado</string>
+    <string name="ingame_quick_grenades">Granadas</string>
+    <string name="ingame_grenades_cycle">En el ciclo</string>
+    <string name="ingame_grenades_up_down">Cruceta arriba/abajo</string>
+>>>>>>> upstream/master
+    <string name="skins_label">Skins personalizadas</string>
+    <string name="skins_open">Importar / usar</string>
+    <string name="skins_title">Skins de controles</string>
+    <string name="skins_import">Importar</string>
+    <string name="skins_mine">Mis skins</string>
+    <string name="skins_close">Cerrar</string>
+    <string name="skins_back">Atrás</string>
+    <string name="skins_use">Usar</string>
+    <string name="skins_delete">Borrar</string>
+    <string name="skins_none">Aún no hay skins importadas.</string>
+    <string name="skins_deleted">Skin borrada.</string>
+    <string name="skins_applied">Skin en uso: %1$s</string>
+    <string name="skins_imported">Skin importada y en uso: %1$s</string>
+    <string name="skins_failed">Skin no importada</string>
+    <string name="skins_help">Importa un archivo .json con el diseño de tus botones táctiles. Al importarla se usa al instante; el botón de estilo del editor (el engranaje arriba a la derecha) también pasa por ella.\n\nQUÉ SE PUEDE CAMBIAR\n- Colores (#RRGGBB): relleno (fill), borde (border) e icono (icon), también al pulsar (pressed_*) y al fijar (latched_*, L, R y B).\n- Cada botón (a, b, x, y, z, l, r, start, menu, r3, cstick, zoomin, zoomout, aimstick, knifestick): texto (label), icono, forma, proporción (aspect, ancho entre alto), rotación, desplazamiento y colores propios.\n- Formas: round, rectangle, rounded_rect, capsule, kidney, bumper, trigger, shoulder.\n- Iconos: hand, footprints, user, briefcase, map, knife, crosshair, pause, menu, cross, circle, square, triangle, arrow_up/down/left/right, chevron_up/down/left/right, plus, minus; o un dibujo propio con icon_paths (trazos SVG en un cuadro de 24 x 24).\n- Cruceta (dpad): estilo cross o four_buttons, sus 4 iconos y colores.\n- Stick de movimiento (move_stick) y su borde (stick_gate): round u octagon.\n\nQUÉ NO SE PUEDE CAMBIAR\nImágenes (PNG), tipografías, ni el tamaño o lugar de los botones (eso se mueve en el editor de controles).\n\nMáximo 64 KB y 20 skins. Un campo mal escrito se avisa al importar y no se guarda. El archivo requiem.json es un ejemplo.</string>
 </resources>

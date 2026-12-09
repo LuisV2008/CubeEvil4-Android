@@ -55,7 +55,11 @@ public final class CoreInput {
   // what a key does for the app instead of the game
   public static final int APP_NONE = 0, APP_MENU = 1, APP_GX_DUMP = 2,
       // "Quick weapon switch" (1.1.7): the mapping's "Next weapon" / "Previous weapon"
-      APP_NEXT_WEAPON = 3, APP_PREV_WEAPON = 4;
+      APP_NEXT_WEAPON = 3, APP_PREV_WEAPON = 4,
+      // (1.2.8) the mapping's "Minimap on/off" and "Next grenade" / "Previous grenade"
+      APP_MINIMAP = 5, APP_NEXT_GRENADE = 6, APP_PREV_GRENADE = 7,
+      // (1.2.9) the mapping's "Recording mode"
+      APP_RECORDING_MODE = 8;
   // android.view.KeyEvent key codes
   static final int KEYCODE_DPAD_UP = 19, KEYCODE_DPAD_DOWN = 20, KEYCODE_DPAD_LEFT = 21,
       KEYCODE_DPAD_RIGHT = 22, KEYCODE_BUTTON_A = 96, KEYCODE_BUTTON_B = 97,
@@ -134,6 +138,13 @@ public final class CoreInput {
   private int qte;
   private static final int QTE_BUTTONS = GC_A | GC_B | GC_X | GC_Y | GC_Z | GC_L | GC_R;
   private static final ActionMap CONTROLLER_DEFAULT = ActionMap.defaults(ActionMap.KIND_CONTROLLER);
+  /**
+   * (1.2.8) The actions that open a game menu (the case, the map, the options): in the menus (the devices' defaults) the
+   * key a player gave one of them gives its button too, where the default has no use for that key (menuOpeners). Until
+   * 1.2.7 the map opened by its mapped key (L3) closed only with the default's R1 (a player's report, 05.12.2026: "when
+   * closing i have to always tap r1 to close the map").
+   */
+  private static final int[] MENU_OPENERS = {ActionMap.INVENTORY, ActionMap.MAP, ActionMap.OPTIONS};
 
   /** The controller's mapping; null or the default: the layout above. */
   public void setControllerMap(ActionMap map) {
@@ -535,6 +546,8 @@ public final class CoreInput {
   public int appFunctionOf(int keyCode, boolean keyboard) {
     ActionMap m = mapping(keyboard);
     if (m == null) {
+      // (1.2.8) a game menu: a menu opener's mapped key (R3 on the map, say) gives its button, not the graphics capture
+      if (!keyboard && menuOpenerKey(false, faceLabel(keyCode)) >= 0) return APP_NONE;
       // (1.2.5) a game menu with the controller's own mapping: its "App menu" key opens the app's menu there too, unless
       // the default gives that key a button of the game (A confirms and B goes back there as ever)
       if (!keyboard && menu && !alternate && controllerMap != null
@@ -550,6 +563,10 @@ public final class CoreInput {
     if (single == ActionMap.APP_MENU) return APP_MENU;
     if (single == ActionMap.NEXT_WEAPON) return APP_NEXT_WEAPON;
     if (single == ActionMap.PREV_WEAPON) return APP_PREV_WEAPON;
+    if (single == ActionMap.MINIMAP) return APP_MINIMAP;
+    if (single == ActionMap.NEXT_GRENADE) return APP_NEXT_GRENADE;
+    if (single == ActionMap.PREV_GRENADE) return APP_PREV_GRENADE;
+    if (single == ActionMap.RECORDING_MODE) return APP_RECORDING_MODE;
     return !keyboard && keyCode == KEYCODE_BUTTON_THUMBR && !m.uses(keyCode) ? APP_GX_DUMP : APP_NONE;
   }
 
@@ -587,12 +604,43 @@ public final class CoreInput {
     int label = faceLabel(keyCode);
     if (down) d.held.add(label); else d.held.remove(label);
     ActionMap own = mapping(false);
-    if (own != null && (own.uses(label) || dpad(label) != 0)) {
+    if (own != null && (own.uses(label) || dpad(label) != 0) || menuOpenerKey(false, label) >= 0) {
       // the layout above keeps its own record too (for the game's menus and the alternate controls)
       keyLayout(d, keyCode, down);
       return true;
     }
     return keyLayout(d, keyCode, down);
+  }
+
+  /**
+   * (1.2.8) In a game menu: the menu opener (MENU_OPENERS) whose mapped key `code` is (a controller's label, a key of the
+   * keyboard or a mouse button), where the device's default has no use for that key; -1 otherwise (no menu, no own
+   * mapping, the alternate controls, a key the default uses: its default meaning stays, as in every menu).
+   */
+  private int menuOpenerKey(boolean keyboard, int code) {
+    if (!menu) return -1;
+    ActionMap own = keyboard ? keyboardMap : alternate ? null : controllerMap;
+    ActionMap def = keyboard ? KEYBOARD_DEFAULT : CONTROLLER_DEFAULT;
+    if (own == null || own == def || def.uses(code)
+        || (keyboard ? ActionMap.fixedKeyboardButton(code) : dpad(code)) != 0) {
+      return -1;
+    }
+    for (int a : MENU_OPENERS) {
+      int[] k = own.keys(a);
+      if (k.length == 1 && k[0] == code) return a;
+    }
+    return -1;
+  }
+
+  /** (1.2.8) The buttons of the menu openers whose mapped keys `d` holds in a game menu (menuOpenerKey). */
+  private int menuOpeners(Device d) {
+    if (!menu) return 0;
+    int out = 0;
+    for (int code : d.held) {
+      int a = menuOpenerKey(d.keyboard, code);
+      if (a >= 0) out |= ActionMap.OUT[a];
+    }
+    return out;
   }
 
   /**
@@ -872,6 +920,7 @@ public final class CoreInput {
       if (e.getKey() == TOUCH || d.mapped < 0) continue;
       int bits = mappedButtons(d, mapping(d.keyboard), latchLR && latchedR, latchLR && latchedL);
       for (int code : d.held) bits |= d.keyboard ? ActionMap.fixedKeyboardButton(code) : dpad(code);
+      bits |= menuOpeners(d);  // (1.2.8) the keyboard's map, case and options keys in a game menu
       if (!d.keyboard) bits |= d.hats;
       d.mapped = bits;
       padB |= (bits & GC_B) != 0;
@@ -960,6 +1009,7 @@ public final class CoreInput {
       }
       if (!touch && d.keyboard) continue;
       buttons |= (touch ? d.buttons : d.buttons & ~GC_B) | d.hats;
+      if (!touch) buttons |= menuOpeners(d);  // (1.2.8) a mapped controller's map, case and options keys in a game menu
       float mainX = d.lx, mainY = d.ly, cX = d.rx, cY = d.ry;
       if (touch && !weaponReady) {
         float[] walk = touchWalk(mainX, mainY);
