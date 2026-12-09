@@ -132,7 +132,6 @@ struct CoreApi {
   void (*setFirstPersonView)(int, int){};   // optional (1.1.8): "First person" eye height and forward offset
   void (*setLeonJacket)(int){};   // optional (cores since 17.11.2026, 1.0): the cheat "Leon's jacket"
   void (*setNeckBreak)(int){};    // optional (cores since 1.2.2): the cheat "HUNK's neck break"
-<<<<<<< HEAD
   void (*setExtras)(int){};       // optional: "Auto-pickup" and "Slow motion (head)"
   void (*setAmmoDrop)(int, int){};  // optional: "Enemy ammo"
   void (*setRandomizer)(int, int){};  // optional: "Randomizer"
@@ -141,9 +140,7 @@ struct CoreApi {
   void (*setLaserRgb)(int){};       // optional: "Appearance"
   void (*setHudMove)(int, int){};   // optional: "Appearance"
   void (*setReqHud)(int){};         // optional: "Requiem HUD"
-=======
   void (*setRecordingMode)(int){};  // optional (cores since 1.2.9): "Recording mode"
->>>>>>> upstream/master
   void (*mouseMenu)(float, float, int){};  // optional (cores since 1.1.0): the mouse in the game's menus
   void (*quickReload)(void){};    // optional (cores since 1.1.0): one reload without the aim
   int (*quickWeapon)(int, char *, int, int *){};  // optional (cores since 1.1.7): "Quick weapon switch"
@@ -511,7 +508,6 @@ void loadCore(JNIEnv *env) {
   api.setLeonJacket = reinterpret_cast<void (*)(int)>(dlsym(api.main, "re4_core_set_leon_jacket"));
   api.setFirstPersonView = reinterpret_cast<void (*)(int, int)>(dlsym(api.main, "re4_core_set_first_person_view"));
   api.setNeckBreak = reinterpret_cast<void (*)(int)>(dlsym(api.main, "re4_core_set_neck_break"));
-<<<<<<< HEAD
   api.setExtras = reinterpret_cast<void (*)(int)>(dlsym(api.main, "re4_core_set_extras"));
   api.setAmmoDrop = reinterpret_cast<void (*)(int, int)>(dlsym(api.main, "re4_core_set_ammo_drop"));
   api.setRandomizer = reinterpret_cast<void (*)(int, int)>(dlsym(api.main, "re4_core_set_randomizer"));
@@ -520,9 +516,7 @@ void loadCore(JNIEnv *env) {
   api.setLaserRgb = reinterpret_cast<void (*)(int)>(dlsym(api.main, "re4_core_set_laser_rgb"));
   api.setHudMove = reinterpret_cast<void (*)(int, int)>(dlsym(api.main, "re4_core_set_hud_move"));
   api.setReqHud = reinterpret_cast<void (*)(int)>(dlsym(api.main, "re4_core_set_req_hud"));
-=======
   api.setRecordingMode = reinterpret_cast<void (*)(int)>(dlsym(api.main, "re4_core_set_recording_mode"));
->>>>>>> upstream/master
   api.mouseMenu = reinterpret_cast<void (*)(float, float, int)>(dlsym(api.main, "re4_core_mouse_menu"));
   api.quickReload = reinterpret_cast<void (*)(void)>(dlsym(api.main, "re4_core_quick_reload"));
   api.quickWeapon = reinterpret_cast<int (*)(int, char *, int, int *)>(dlsym(api.main, "re4_core_quick_weapon"));
@@ -3880,7 +3874,6 @@ void useCoreProcess(const std::string &why) {
   api.setLeonJacket = re4ipc_set_leon_jacket;
   api.setFirstPersonView = re4ipc_set_first_person_view;
   api.setNeckBreak = re4ipc_set_neck_break;
-<<<<<<< HEAD
   api.setExtras = re4ipc_set_extras;
   api.setAmmoDrop = re4ipc_set_ammo_drop;
   api.setRandomizer = re4ipc_set_randomizer;
@@ -3889,9 +3882,7 @@ void useCoreProcess(const std::string &why) {
   api.setLaserRgb = re4ipc_set_laser_rgb;
   api.setHudMove = re4ipc_set_hud_move;
   api.setReqHud = re4ipc_set_req_hud;
-=======
   api.setRecordingMode = re4ipc_set_recording_mode;
->>>>>>> upstream/master
   api.mouseMenu = re4ipc_mouse_menu;
   api.quickReload = re4ipc_quick_reload;
   api.quickWeapon = re4ipc_quick_weapon;
@@ -4924,7 +4915,6 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setNeckBreak
   if (api.setNeckBreak) api.setNeckBreak(on ? 1 : 0);
 }
 
-<<<<<<< HEAD
 extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setLaserRgb(JNIEnv *, jclass, jint rgb) {
   if (api.setLaserRgb) api.setLaserRgb(rgb);
 }
@@ -4968,7 +4958,6 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setExtras(JN
 }
 
 
-=======
 // "Recording mode" (1.2.9; runtime/photo_mode.cpp, patch 0277): the core leaves out its HUD parts (older cores keep
 // them), the app's minimap goes here
 extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setRecordingMode(JNIEnv *, jclass, jboolean on) {
@@ -4977,7 +4966,6 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setRecording
   if (api.setRecordingMode) api.setRecordingMode(want);
 }
 
->>>>>>> upstream/master
 extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setGentleQte(JNIEnv *, jclass, jboolean on) {
   if (api.setGentleQte) api.setGentleQte(on ? 1 : 0);
 }
