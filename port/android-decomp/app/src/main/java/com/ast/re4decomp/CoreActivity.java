@@ -324,8 +324,7 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
   /** "More enemies" (1.1.0, GAME_PREFS; CoreBridge.setMoreEnemies): its seed, 0 off. */
   static final String MORE_ENEMIES = "moreEnemiesSeed";
   private static final int REQUEST_EXPORT_ALL = 2, REQUEST_IMPORT = 3, REQUEST_REPORT = 4, REQUEST_TEXTURES = 5,
-      REQUEST_EXPORT_ZIP = 6, REQUEST_LANGUAGE_FOLDER = 7, REQUEST_LANGUAGE_ZIP = 8,
-      REQUEST_TOUCH_SKIN = 9;
+      REQUEST_EXPORT_ZIP = 6, REQUEST_LANGUAGE_FOLDER = 7, REQUEST_LANGUAGE_ZIP = 8;
   // "Import language pack" (Cheats & Mods, LanguagePacks): who hears the import, its cancel switch; the pack in use now
   private LanguagePacks.Listener languageListener;
   private final java.util.concurrent.atomic.AtomicBoolean languageCancel = new java.util.concurrent.atomic.AtomicBoolean();
@@ -1505,11 +1504,6 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
 
     @Override public void touchLookChanged(int look) { touchControls.setLook(look); }
 
-    @Override public void touchSkinsDialog() {
-      TouchSkinUi.show(CoreActivity.this, touchControls, () -> startForResult(
-          new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), REQUEST_TOUCH_SKIN));
-    }
-
     @Override public void gyroChanged(boolean on) {
       getSharedPreferences(INPUT_PREFS, MODE_PRIVATE).edit().putBoolean(GYRO_AIM, on).apply();
       gyroAim.setEnabled(on);
@@ -2031,8 +2025,6 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
         importTextures(data.getData());
       } else if ((request == REQUEST_LANGUAGE_FOLDER || request == REQUEST_LANGUAGE_ZIP) && data.getData() != null) {
         importLanguage(data.getData(), request == REQUEST_LANGUAGE_FOLDER);
-      } else if (request == REQUEST_TOUCH_SKIN && data.getData() != null) {
-        TouchSkinUi.imported(this, touchControls, data.getData());
       } else if (request == REQUEST_IMPORT) {
         pendingImports.clear();
         pendingTouch = pendingInstant = pendingSettings = pendingManifest = null;

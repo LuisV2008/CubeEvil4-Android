@@ -138,8 +138,6 @@ final class CoreMenu extends Dialog {
     void rapidFireChanged(int mode);
     /** "Knife parry" (1.1.8, Assists; CoreActivity.KNIFE_PARRY holds it): a knife slash just before a Ganado's swing. */
     default void knifeParryChanged(boolean on) { }
-    /** "Custom skins" on the Controls page: the dialog to import and use skins of the touch controls. */
-    default void touchSkinsDialog() { }
     /** "Quick weapon switch" (1.1.7; since 1.2.1 CoreActivity.QUICK_WEAPON_MODE: 0 off, 1 the D-pad only, 2 a swipe on
      *  the life gauge only, 3 both) and its "Grenades" (since 1.2.8 CoreActivity.QUICK_WEAPON_GRENADE_MODE: 0 off, 1 in
      *  the cycle, 2 on the D-pad's up and down; until 1.2.7 the switch "Grenades in the cycle"). */
@@ -1493,9 +1491,6 @@ final class CoreMenu extends Dialog {
         host == null ? TouchStyle.DEFAULT_LOOK : host.touchLook(), Integer.MAX_VALUE, look -> host.touchLookChanged(look));
     help(R.string.ingame_touch_help);
     help(R.string.ingame_button_style_help);
-    // custom skins of the touch controls, imported from a JSON file (TouchSkinFile / TouchSkinUi)
-    MenuLayout.Buttons skinRow = cheatRow(labelledOptions(R.string.skins_label));
-    cellAction(skinRow, s(R.string.skins_open), v -> { if (host != null) host.touchSkinsDialog(); });
     // the gyro in a section of its own, above the comfort controls (wishes of the project owner, 30.10.2026)
     heading(R.string.ingame_motion);
     boolean gyro = GyroAim.available(getContext()), gyroOn = gyro && input.getBoolean(CoreActivity.GYRO_AIM, false);

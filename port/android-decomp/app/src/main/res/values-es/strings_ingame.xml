@@ -795,19 +795,4 @@
     <string name="ingame_quick_grenades">Granadas</string>
     <string name="ingame_grenades_cycle">En el ciclo</string>
     <string name="ingame_grenades_up_down">Cruceta arriba/abajo</string>
-    <string name="skins_label">Skins personalizadas</string>
-    <string name="skins_open">Importar / usar</string>
-    <string name="skins_title">Skins de controles</string>
-    <string name="skins_import">Importar</string>
-    <string name="skins_mine">Mis skins</string>
-    <string name="skins_close">Cerrar</string>
-    <string name="skins_back">Atrás</string>
-    <string name="skins_use">Usar</string>
-    <string name="skins_delete">Borrar</string>
-    <string name="skins_none">Aún no hay skins importadas.</string>
-    <string name="skins_deleted">Skin borrada.</string>
-    <string name="skins_applied">Skin en uso: %1$s</string>
-    <string name="skins_imported">Skin importada y en uso: %1$s</string>
-    <string name="skins_failed">Skin no importada</string>
-    <string name="skins_help">Importa un archivo .json con el diseño de tus botones táctiles. Al importarla se usa al instante; el botón de estilo del editor (el engranaje arriba a la derecha) también pasa por ella.\n\nQUÉ SE PUEDE CAMBIAR\n- Colores (#RRGGBB): relleno (fill), borde (border) e icono (icon), también al pulsar (pressed_*) y al fijar (latched_*, L, R y B).\n- Cada botón (a, b, x, y, z, l, r, start, menu, r3, cstick, zoomin, zoomout, aimstick, knifestick): texto (label), icono, forma, proporción (aspect, ancho entre alto), rotación, desplazamiento y colores propios.\n- Formas: round, rectangle, rounded_rect, capsule, kidney, bumper, trigger, shoulder.\n- Iconos: hand, footprints, user, briefcase, map, knife, crosshair, pause, menu, cross, circle, square, triangle, arrow_up/down/left/right, chevron_up/down/left/right, plus, minus; o un dibujo propio con icon_paths (trazos SVG en un cuadro de 24 x 24).\n- Cruceta (dpad): estilo cross o four_buttons, sus 4 iconos y colores.\n- Stick de movimiento (move_stick) y su borde (stick_gate): round u octagon.\n\nQUÉ NO SE PUEDE CAMBIAR\nImágenes (PNG), tipografías, ni el tamaño o lugar de los botones (eso se mueve en el editor de controles).\n\nMáximo 64 KB y 20 skins. Un campo mal escrito se avisa al importar y no se guarda. El archivo requiem.json es un ejemplo.</string>
 </resources>

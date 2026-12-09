@@ -811,19 +811,4 @@
     <string name="ingame_quick_grenades">Grenades</string>
     <string name="ingame_grenades_cycle">In the cycle</string>
     <string name="ingame_grenades_up_down">On D-pad up/down</string>
-    <string name="skins_label">Custom skins</string>
-    <string name="skins_open">Import / use</string>
-    <string name="skins_title">Custom control skins</string>
-    <string name="skins_import">Import</string>
-    <string name="skins_mine">My skins</string>
-    <string name="skins_close">Close</string>
-    <string name="skins_back">Back</string>
-    <string name="skins_use">Use</string>
-    <string name="skins_delete">Delete</string>
-    <string name="skins_none">No imported skins yet.</string>
-    <string name="skins_deleted">Skin deleted.</string>
-    <string name="skins_applied">Skin in use: %1$s</string>
-    <string name="skins_imported">Skin imported and in use: %1$s</string>
-    <string name="skins_failed">Skin not imported</string>
-    <string name="skins_help">Import a .json file with the design of your touch buttons. Once imported it is used at once; the editor\'s style button (the gear at the top right) also goes through it.\n\nWHAT CAN CHANGE\n- Colors (#RRGGBB): fill, border and icon, also when pressed (pressed_*) and when latched (latched_*, L, R and B).\n- Every button (a, b, x, y, z, l, r, start, menu, r3, cstick, zoomin, zoomout, aimstick, knifestick): label, icon, shape, aspect (width over height), rotation, offset and its own colors.\n- Shapes: round, rectangle, rounded_rect, capsule, kidney, bumper, trigger, shoulder.\n- Icons: hand, footprints, user, briefcase, map, knife, crosshair, pause, menu, cross, circle, square, triangle, arrow_up/down/left/right, chevron_up/down/left/right, plus, minus; or your own drawing with icon_paths (SVG strokes in a 24 x 24 box).\n- D-pad (dpad): style cross or four_buttons, its 4 icons and colors.\n- Move stick (move_stick) and the stick gate: round or octagon.\n\nWHAT CANNOT CHANGE\nPictures (PNG), fonts, and the size or place of the buttons (move those in the controls editor).\n\nMaximum 64 KB and 20 skins. A wrong field is reported when importing and nothing is saved. The file requiem.json is an example.</string>
 </resources>
