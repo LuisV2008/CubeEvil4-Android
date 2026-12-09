@@ -105,7 +105,6 @@ void drawCross(void* data)
     if (!c) {
         return;
     }
-<<<<<<< HEAD
     if (c->req) {
         // the Requiem crosshair, in the 512 units of the screen; marks stand `gap` away from the aim and open with it
         const f32 edge = 0.55f * c->th, g = c->gap;
@@ -184,13 +183,6 @@ void drawCross(void* data)
         re4_hud_quads_end();
         return;
     }
-    const f32 arm = 5.0f, half = 0.6f, edge = 0.7f;  // in the 512 units of the game's screen
-    re4_hud_quads_begin(c->vw, c->vh, 4);
-    re4_hud_quad(c->x - arm - edge, c->y - half - edge, c->x + arm + edge, c->y + half + edge, 0, 0, 0, 90);
-    re4_hud_quad(c->x - half - edge, c->y - arm - edge, c->x + half + edge, c->y + arm + edge, 0, 0, 0, 90);
-    re4_hud_quad(c->x - arm, c->y - half, c->x + arm, c->y + half, c->r, c->g, c->b, 225);
-    re4_hud_quad(c->x - half, c->y - arm, c->x + half, c->y + arm, c->r, c->g, c->b, 225);
-=======
     const f32 px = floorf(c->x), py = floorf(c->y);  // the aim's pixel
     // the arms: up, down, left, right
     const f32 box[4][4] = {
@@ -207,7 +199,6 @@ void drawCross(void* data)
         re4_hud_quad(b[0], b[1], b[2], b[3], c->r, c->g, c->b, kArmA);
     }
     re4_hud_quad(px, py, px + 1.0f, py + 1.0f, c->r, c->g, c->b, kDotA);
->>>>>>> upstream/master
     re4_hud_quads_end();
 }
 

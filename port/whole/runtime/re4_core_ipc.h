@@ -92,7 +92,6 @@ enum MsgType : uint32_t {
     kFirstPersonView = 65,  // a = eye height, b = forward offset ("First person", no reply; re4_core_set_first_person_view, 1.1.8)
     kLeonJacket = 48,      // a = on: the cheat "Leon's jacket" (no reply; re4_core_set_leon_jacket, 1.0)
     kNeckBreak = 57,       // a = on: the cheat "HUNK's neck break" (no reply; re4_core_set_neck_break, 1.2.2)
-<<<<<<< HEAD
     kSetExtras = 66,        // a = bits: 1 "Auto-pickup", 2 "Slow motion (head)" (no reply; re4_core_set_extras)
     kSetAmmoDrop = 69,      // a = mode, b = the kind of the fixed mode (re4_core_set_ammo_drop)
     kSetRandomizer = 71,    // a = objects (bits 0-1) | weapon stats << 2, b = seed (re4_core_set_randomizer)
@@ -101,9 +100,7 @@ enum MsgType : uint32_t {
     kSetLaserRgb = 67,      // a = 0xRRGGBB, -1 none (re4_core_set_laser_rgb)
     kSetHudMove = 68,       // a = x, b = y (re4_core_set_hud_move)
     kSetReqHud = 70,        // a = 1 on (re4_core_set_req_hud)
-=======
     kRecordingMode = 58,   // a = on: "Recording mode" (no reply; re4_core_set_recording_mode, 1.2.9)
->>>>>>> upstream/master
     kPhotoInput = 53,      // a, b, c = the free camera's input (no reply; re4_core_photo_input, 1.1.0)
     kPhotoMode = 52,       // a = op (1 on, 0 off, 2 mask), b = the mask (no reply; re4_core_photo_mode, 1.1.0)
     kSetMoreEnemies = 51,  // a = the seed of "More enemies", 0 off (no reply; re4_core_set_more_enemies, 1.1.0)
