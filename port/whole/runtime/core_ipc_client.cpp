@@ -1159,6 +1159,8 @@ void re4ipc_set_hud_move(int dx, int dy)
 void re4ipc_set_req_hud(int on)
 {
     post(kSetReqHud, on, 0, 0);
+}
+
 // "Recording mode" (1.2.9): to the core process, no reply
 void re4ipc_set_recording_mode(int on)
 {
