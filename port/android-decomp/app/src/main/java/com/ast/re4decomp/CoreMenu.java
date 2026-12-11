@@ -2455,6 +2455,9 @@ final class CoreMenu extends Dialog {
   static final int[] PICK_HERBS = {0x06, 0x19, 0x1C};
   static final int[] PICK_HERB_NAMES = {R.string.ingame_item_green_herb, R.string.ingame_item_red_herb,
       R.string.ingame_item_yellow_herb};
+  /** "Upgrade my weapons": the levels chosen (0 = the highest, 1..7). */
+  static final int[] tuneLv = {0, 0, 0, 0};
+
   /** A selector of the cheat page's "Into the case" (1.2.3): its name small on top, the item big below; ‹ / › choose,
    *  the middle (or A) puts the item shown into the case and lights the cell up for a moment. */
   private ArrowSelector cheatPicker(MenuLayout.Buttons parent, int name, int[] ids, int[] names) {
@@ -2511,6 +2514,21 @@ final class CoreMenu extends Dialog {
     MenuLayout.Buttons picks2 = cheatRow(intoCase);
     cheatPicker(picks2, R.string.ingame_cheat_pick_upgrade, PICK_UPGRADES, PICK_UPGRADE_NAMES);
     cheatPicker(picks2, R.string.ingame_cheat_pick_grenade, PICK_GRENADES, PICK_GRENADE_NAMES);
+    // (villageNight4) "Upgrade my weapons": the four levels at your liking, for every weapon in the case
+    LinearLayout tuneGroup = labelledOptions(R.string.tune_side);
+    MenuLayout.Buttons tuneA = cheatRow(tuneGroup);
+    MenuLayout.Buttons tuneB = cheatRow(tuneGroup);
+    final String[] tuneLabels = {s(R.string.tune_max), "1", "2", "3", "4", "5", "6", "7"};
+    selector(tuneA, R.string.tune_power, tuneLabels, tuneLv[0], 0, i -> tuneLv[0] = i);
+    selector(tuneA, R.string.tune_speed, tuneLabels, tuneLv[1], 0, i -> tuneLv[1] = i);
+    selector(tuneB, R.string.tune_reload, tuneLabels, tuneLv[2], 0, i -> tuneLv[2] = i);
+    selector(tuneB, R.string.tune_capacity, tuneLabels, tuneLv[3], 0, i -> tuneLv[3] = i);
+    MenuLayout.Buttons tuneC = cheatRow(tuneGroup);
+    cellAction(tuneC, s(R.string.tune_apply), v -> {
+      v.setSelected(true); main.postDelayed(() -> v.setSelected(false), CHEAT_FLASH_MS);
+      cheatAction(0x10000 | (tuneLv[0] << 12) | (tuneLv[1] << 8) | (tuneLv[2] << 4) | tuneLv[3], s(R.string.tune_apply), false);
+    });
+    help(R.string.tune_help);
     // the switch "Automatic QTEs" and the button "Unlock extra games" (Assignment Ada, The Mercenaries), half the
     // row each (wish of the project owner, 29.10.2026)
     heading(R.string.ingame_cheat_section_game);

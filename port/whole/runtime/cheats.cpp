@@ -1448,6 +1448,55 @@ void re4_item_random(SCE_AT_ITEM* w, void* head, SCE_AT_DATA* work)
 int re4_story_ganado;
 }
 
+// "Upgrade my weapons" (villageNight4): the action 0x10000 | power << 12 | speed << 8 | reload << 4 | capacity; a nibble 0
+// is the weapon's own highest level, 1..7 that level (never above the weapon's highest). Every tunable weapon in the
+// case; the exclusive tune-up and what is not tunable (the endless rocket launcher) stay. A changed capacity fills the magazine.
+static int tuneAll(int what)
+{
+    const int want[4] = {(what >> 12) & 0xF, (what >> 8) & 0xF, (what >> 4) & 0xF, what & 0xF};
+    int n = 0;
+    for (int id = 0; id <= 0xFE; id++) {
+        if (itemType(id) != 1) {
+            continue;
+        }
+        cItem* p = ItemMgr.search((u16) id);
+        if (!p) {
+            continue;
+        }
+        const int capBefore = p->getBulletLevel();
+        for (int t = 0; t < 4; t++) {
+            const int mx = WeaponId2MaxLevel((ITEM_ID) id, t);
+            if (mx <= 0) {
+                continue;
+            }
+            const int lv = (want[t] == 0 || want[t] > mx) ? mx : want[t];
+            if (t == 0) {
+                p->setPowerLevel(lv - 1);
+            } else if (t == 1) {
+                p->setSpeedLevel(lv - 1);
+            } else if (t == 2) {
+                p->setReloadLevel(lv - 1);
+            } else {
+                p->setBulletLevel(lv - 1);
+            }
+        }
+        if (p->getBulletLevel() != capBefore) {
+            const u16 full = WeaponId2ChargeNum((ITEM_ID) id, p->getBulletLevel() + 1);
+            if (full != 0xFF) {
+                p->bullet = (u16) ((p->bullet & 0xE000) | (full & 0x1FFF));
+            }
+        }
+        if (ItemMgr.weapon() == p) {
+            ItemMgr.arm(p);
+        }
+        re4_log("cheat: tune weapon 0x%02x -> levels 0x%04x", id, p->lv);
+        n++;
+    }
+    re4_log("cheat: upgrade my weapons: %d weapons", n);
+    return 1;
+}
+
+
 // "Into the case" (kPicks): 1 put in, 2 owned already (a special weapon: raised), -1 no room, 0 not one of them
 static int putPick(const Pick* k)
 {
@@ -1514,6 +1563,9 @@ int re4CheatPerform(int what)
     }
     if (const Pick* k = pick(what)) {
         return putPick(k);  // (1.2.3) "Into the case"
+    }
+    if (what >= 0x10000) {
+        return tuneAll(what);
     }
     int result = 1;
     switch (what) {

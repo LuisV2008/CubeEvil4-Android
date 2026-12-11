@@ -795,4 +795,12 @@
     <string name="ingame_quick_grenades">Granadas</string>
     <string name="ingame_grenades_cycle">En el ciclo</string>
     <string name="ingame_grenades_up_down">Cruceta arriba/abajo</string>
+    <string name="tune_side">Mejora</string>
+    <string name="tune_power">Potencia</string>
+    <string name="tune_speed">Cadencia</string>
+    <string name="tune_reload">Recarga</string>
+    <string name="tune_capacity">Capacidad</string>
+    <string name="tune_max">Máx</string>
+    <string name="tune_apply">Mejorar mis armas</string>
+    <string name="tune_help">Mejorar mis armas: elige el nivel de cada característica (Máx, o de 1 a 7; nunca por encima del máximo de cada arma) y pulsa el botón: todas las armas del maletín los reciben, y su cargador se llena si cambia la capacidad. Solo mientras juega Leon, fuera del maletín, el mapa y las secuencias.</string>
 </resources>

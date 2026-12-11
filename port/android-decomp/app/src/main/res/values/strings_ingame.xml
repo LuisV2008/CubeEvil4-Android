@@ -811,4 +811,12 @@
     <string name="ingame_quick_grenades">Grenades</string>
     <string name="ingame_grenades_cycle">In the cycle</string>
     <string name="ingame_grenades_up_down">On D-pad up/down</string>
+    <string name="tune_side">Upgrade</string>
+    <string name="tune_power">Power</string>
+    <string name="tune_speed">Fire rate</string>
+    <string name="tune_reload">Reload</string>
+    <string name="tune_capacity">Capacity</string>
+    <string name="tune_max">Max</string>
+    <string name="tune_apply">Upgrade my weapons</string>
+    <string name="tune_help">Upgrade my weapons: choose the level of each stat (Max, or 1 to 7; never above the highest of each weapon) and press the button: every weapon in the case gets them, and its magazine is filled when the capacity changes. Only while Leon plays, outside the case, the map and the cutscenes.</string>
 </resources>

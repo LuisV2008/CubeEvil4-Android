@@ -728,7 +728,7 @@ int re4_core_cheat_action(int what)
     // 25: the game's play time in seconds for the app's Information HUD, -1 outside a game (0.99.11), any thread
     if (what == 25) return re4_instant_play_seconds();
     // (10: "Refill ammo", 1.1.0; 11: "Sort case"; 0x100 + an item: "Into the case", 1.2.3, runtime/cheats.cpp)
-    if ((what < 1 || what > 11) && (what < 0x100 || what > 0x1FF)) return 0;
+    if ((what < 1 || what > 11) && (what < 0x100 || what > 0x1FF) && (what < 0x10000 || what > 0x1FFFF)) return 0;
     pthread_mutex_lock(&gPauseLock);
     if (!gPaused || !gPauseWanted || gInstantBusy || gCheatPending) {
         pthread_mutex_unlock(&gPauseLock);
