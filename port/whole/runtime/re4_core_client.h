@@ -91,6 +91,7 @@ void re4ipc_set_laser_rgb(int rgb);
 void re4ipc_set_hud_move(int dx, int dy);
 void re4ipc_set_req_hud(int on);
 void re4ipc_set_recording_mode(int on);  // 1.2.9
+int re4ipc_achievements(int op, int arg, char* text, int size);  // 1.3.0
 void re4ipc_zoom(int notches);
 void re4ipc_set_enemy_random(int seed);
 void re4ipc_set_more_enemies(int seed);  // 1.1.0

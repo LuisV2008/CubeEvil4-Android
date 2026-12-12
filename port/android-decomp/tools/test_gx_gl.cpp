@@ -3837,6 +3837,29 @@ void TestFog(re4gx::GxRenderer &r) {
   Check(Near(p, 128, 128, 128, 2), "fog: linear, half way at depth 0.5");
   if (!Near(p, 128, 128, 128, 2))
     Print("fog", p);
+  // (1.3.0) Blood Mist (SetFogTint): off the fog as before; light and strong turn the thick white fog (depth 0.9)
+  // blood red (its brightness 255 * 0.75, no brighter than 105: 105, 34, 44 at strong), the thin fog at depth 0.1
+  // hardly (smoothstep(0.2, 0.85, fog))
+  const auto mist = [&](int level, float depth) {
+    r.SetFogTint(level);
+    Builder m;
+    Baseline(m);
+    DisplayCopy(m, true, kBlack);
+    m.Bp(0xEE, fogWord(1.0f));
+    m.Bp(0xF1, fogWord(0.0f) | 1u << 20 | 2u << 21);
+    m.Bp(0xF2, 0xFFFFFF);
+    Quad(m, 0, 0, 50, 50, -depth, kBlack);
+    r.Run(m.Chunk());
+    return EfbPixel(r, 25, 25);
+  };
+  const auto off = mist(0, 0.9f), light = mist(1, 0.9f), strong = mist(2, 0.9f), thin = mist(2, 0.1f);
+  r.SetFogTint(0);
+  std::printf("  Blood Mist: thick fog off %d %d %d, light %d %d %d, strong %d %d %d; thin fog strong %d %d %d\n", off[0],
+              off[1], off[2], light[0], light[1], light[2], strong[0], strong[1], strong[2], thin[0], thin[1], thin[2]);
+  Check(Near(off, 230, 230, 230, 2), "Blood Mist off: the fog as the game sets it");
+  Check(Near(strong, 94, 30, 39, 3), "Blood Mist strong: the thick fog blood red");
+  Check(light[0] > strong[0] && light[1] > light[0] / 2 && light[1] < off[1] - 60, "Blood Mist light: between");
+  Check(Near(thin, 26, 26, 26, 2), "Blood Mist: the thin fog near the camera keeps its colour");
 }
 
 // Random TEV setups: every generated shader compiles and links.
@@ -3891,24 +3914,34 @@ void TestShaderVariety(re4gx::GxRenderer &r) {
 
 // The game's brightness option (main_sub.cpp Bg_brightness_set): the seven
 // copy filter taps (BP 0x53/0x54, 1/64 each) of the display copy sum to 64 at
-// the normal setting; more brightens, less darkens the copied picture.
+// the normal setting; more brightens, less darkens the copied picture. Since
+// 1.2.10 a display copy away from 64 takes it as brightness (kCopyFs), 1 - (1 - c)^g with g = sum / 64, white stays
+// white; since 1.3.0 the brighter settings the middle way: half that, half the GameCube's gain c * g, clipped (until
+// 1.2.10); the darker ones as in 1.2.10 (the project owner: "Nur Helle Seite."): grey 100 becomes 120 at sum 79, 164
+// at 114 (+50), 216 at 160 (1.2.10: 117, 150, 182; until then 123, 178, 250), 81 at 49 and 59 at 34 (the darkest;
+// until 1.2.10 77, 53); white stays white at 34 (until 1.2.10 135) and at 114.
 void TestCopyFilter(re4gx::GxRenderer &r) {
-  const std::uint8_t grey[4] = {100, 100, 100, 255};
+  const std::uint8_t grey[4] = {100, 100, 100, 255}, white[4] = {255, 255, 255, 255};
   struct {
     unsigned taps[7];
+    const std::uint8_t *colour;
     int expect;
     const char *what;
-  } cases[] = {{{8, 8, 10, 12, 10, 8, 8}, 100, "copy filter: sum 64 (normal brightness) keeps the colour"},
-               {{10, 10, 12, 15, 12, 10, 10}, 123, "copy filter: sum 79 brightens by 79/64"},
-               {{6, 6, 8, 9, 8, 6, 6}, 77, "copy filter: sum 49 darkens by 49/64"},
-               {{20, 20, 25, 30, 25, 20, 20}, 250, "copy filter: sum 160 brightens and stays in range"}};
+  } cases[] = {{{8, 8, 10, 12, 10, 8, 8}, grey, 100, "copy filter: sum 64 (normal brightness) keeps the colour"},
+               {{10, 10, 12, 15, 12, 10, 10}, grey, 120, "copy filter: sum 79 brightens (the middle way, g = 79/64)"},
+               {{14, 14, 18, 22, 18, 14, 14}, grey, 164, "copy filter: sum 114 (+50) brightens (the middle way)"},
+               {{14, 14, 18, 22, 18, 14, 14}, white, 255, "copy filter: sum 114 (+50) keeps white white"},
+               {{6, 6, 8, 9, 8, 6, 6}, grey, 81, "copy filter: sum 49 darkens as 1 - (1 - c)^(49/64) (1.2.10)"},
+               {{4, 4, 5, 8, 5, 4, 4}, grey, 59, "copy filter: sum 34 (the darkest) darkens as 1 - (1 - c)^(34/64)"},
+               {{4, 4, 5, 8, 5, 4, 4}, white, 255, "copy filter: sum 34 (the darkest) keeps white white"},
+               {{20, 20, 25, 30, 25, 20, 20}, grey, 216, "copy filter: sum 160 brightens and stays in range"}};
   for (const auto &c : cases) {
     Builder b;
     Baseline(b);
     b.Bp(0x53, c.taps[0] | c.taps[1] << 6 | c.taps[2] << 12 | c.taps[3] << 18);
     b.Bp(0x54, c.taps[4] | c.taps[5] << 6 | c.taps[6] << 12);
     DisplayCopy(b, true, kBlack);
-    Quad(b, 10, 20, 110, 70, 0, grey);
+    Quad(b, 10, 20, 110, 70, 0, c.colour);
     DisplayCopy(b, false, kBlack);
     r.Run(b.Chunk());
     auto px = TexPixel(r.Xfb(nullptr, nullptr), 50, 40);
@@ -4092,6 +4125,77 @@ void TestBloom(re4gx::GxRenderer &r, const char *tag) {
     std::snprintf(what, sizeof(what), "bloom (%s) level %d: a sky over half the scene glows no more than a lamp", tag,
                   level);
     Check(sky > 0 && sky <= lamp + 4, what);
+  }
+  // 1.3.0 (a tester: "bloom to be overexposed" with the game's brightness up): the display copy brightens (or darkens)
+  // the EFB and the glow with it; the glow goes on through the inverse of the last display copy's curve
+  // (kBloomAddFs), so in the XFB it lies over the room as the same screen as at the middle. The darker settings
+  // (1.2.10's 1 - (1 - c)^g, the darkest sum 34): exactly, over the black and the grey room. The brighter ones (the
+  // middle way, half 1 - (1 - c)^g, half min(c g, 1); sum 114, +50): exactly over a black room; over the dark grey room
+  // (40) a little stronger (the middle way is no curve a screen passes through unchanged), far less than without (199).
+  // The lamp scene in the XFB at 64 and at the sum (a display copy with that filter first: the renderer takes the
+  // brightness of the copy before).
+  for (int k = 0; k < 4; k++) {
+    const bool dark = (k & 1) != 0, low = k >= 2;
+    const std::uint8_t *room = dark ? kBlack : kRoom;
+    const int sum = low ? 34 : 114;
+    // the lamp scene of `lit` with the copy filter of the given sum (64, 114 or 34) before its display copy
+    auto lamp = [&](int at) {
+      Builder b;
+      Baseline(b);
+      if (at == 114) {
+        b.Bp(0x53, 14 | 14 << 6 | 18 << 12 | 22 << 18);  // 14 + 14 + 18 + 22 + 18 + 14 + 14 = 114
+        b.Bp(0x54, 18 | 14 << 6 | 14 << 12);
+      } else if (at == 34) {
+        b.Bp(0x53, 4 | 4 << 6 | 5 << 12 | 8 << 18);  // 4 + 4 + 5 + 8 + 5 + 4 + 4 = 34
+        b.Bp(0x54, 5 | 4 << 6 | 4 << 12);
+      } else {  // the middle's filter (64), also for the tests after
+        b.Bp(0x53, 8 | 8 << 6 | 10 << 12 | 12 << 18);
+        b.Bp(0x54, 10 | 8 << 6 | 8 << 12);
+      }
+      DisplayCopy(b, true, kBlack);
+      const float n = 100.0f, f = 1000000.0f;
+      b.XfF(0x1020, {1.0f, 0.0f, 1.0f, 0.0f, -n / (f - n), -f * n / (f - n)});
+      b.Xf(0x1026, {0});
+      QuadAt(b, 0, 0, 640, 528, 20000.0f, room);
+      QuadAt(b, 200, 200, 240, 240, 1000.0f, kWhite);
+      DisplayCopy(b, false, kBlack);
+      r.Run(b.Chunk());
+    };
+    // green of the XFB at a game pixel (rows from the top; GL and Vulkan)
+    auto xfbAt = [&](int x, int y) {
+      std::vector<std::uint8_t> rgba;
+      unsigned w = 0, h = 0;
+      if (!r.ReadXfb(&rgba, &w, &h) || w < 640u)
+        return -1;
+      const std::size_t q = w / 640u, at = ((static_cast<std::size_t>(y) * q) * w + static_cast<std::size_t>(x) * q) * 4;
+      return at + 1 < rgba.size() ? static_cast<int>(rgba[at + 1]) : -1;
+    };
+    r.SetBloom(1);
+    lamp(64);
+    const int midBeside = xfbAt(250, 220), midRoom = xfbAt(100, 450);
+    r.SetBloom(0);
+    lamp(sum);
+    const int upRoom = xfbAt(250, 220);
+    r.SetBloom(1);
+    lamp(sum);
+    lamp(sum);  // the second takes the brightness of the first's display copy
+    const int upBeside = xfbAt(250, 220);
+    r.SetBloom(0);
+    lamp(64);
+    const double g = sum / 64.0, glow = (midBeside - midRoom) / (255.0 - midRoom);
+    const double want = 255.0 * (1.0 - (1.0 - upRoom / 255.0) * (1.0 - glow));
+    // without the inverse the glow brightened (darkened) as well: the curve of the glow at 64
+    const double c = midBeside / 255.0, curve = 1.0 - std::pow(1.0 - c, g);
+    const double old = 255.0 * (low ? curve : 0.5 * curve + 0.5 * std::min(c * g, 1.0));
+    std::fprintf(stderr, "  bloom (%s) light, game brightness %s, %s room: beside the lamp %d (the room %d; the "
+                 "middle's glow screened over it %.0f; without the inverse %.0f), at 64 %d (the room %d)\n", tag,
+                 low ? "-30 (sum 34)" : "+50", dark ? "a black" : "the grey", upBeside, upRoom, want, old, midBeside,
+                 midRoom);
+    std::snprintf(what, sizeof(what), "bloom (%s): with the game's brightness at %s the glow as strong as at 64 (%s)",
+                  tag, low ? "-30" : "+50", dark ? "a black room" : "the grey room");
+    const double near = low || dark ? 3.0 : 10.0;
+    Check(midBeside >= midRoom + 10 && std::abs(upBeside - want) <= near &&
+              (low ? upBeside > old + 10 : upBeside < old - 10), what);
   }
   r.SetBloom(0);
 }

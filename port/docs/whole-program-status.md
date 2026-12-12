@@ -1026,6 +1026,212 @@ Sprachpaket von rechts nach links, Regeln und Format in `sprachpakete.md` („Ar
   pixelgleich wie vorher. Die Speicherkarten-Frage beim Start bleibt englisch (wie beim Russischen). Nicht
   geprüft: Gerät, Disc 2, Ada/Söldner-Texte, Android-Import der ZIP.
 
+## 1.3.0 (ab 11.12.2026, Branch `workthread-1211` auf 1.2.10 = 81cf3f91, ab 382a8a41 Branch `workthread-130`)
+
+versionName 1.3.0, versionCode 144, Releasetext `port/android-decomp/docs/releases/v1.3.0.md`. Bis zur Entscheidung des
+Projektinhabers vom 11.12.2026 hieß dieser Stand 1.2.11 (nie veröffentlicht, nie gepusht); mit den eigenen Erfolgen wird
+er 1.3.0, der versionCode bleibt 144. Die Bilderordner `builds\workthread-1.2.11\…` behalten ihren Namen. 1.2.10 ist seit
+10.12.2026 veröffentlicht (Tag 1.2.10 = origin/master = 81cf3f91, Android- und OUYA-APK). Arbeitsthread wie 1.2.10
+(Worktree RE4-wt116, WSL `~/re4-wt116`, Tests `~/p1211`), nur lokal; RE4-Fixed master per Fast-Forward, Push und Tags
+nur auf Wort des Projektinhabers über den Koordinator. Nächster freier Patch 0278. Prüfrunde vom 11.12.2026 (fünf
+Punkte); Entscheidung des Projektinhabers (11.12.2026): Minimap mit 3 festen Positionen und 3 Größen; roter Filter neu
+als blutroter Nebel (erst Bilder); Gecko-Codes, RetroAchievements und Fadenkreuz entfallen; eigene Erfolge (unten). Windows weiter angehalten;
+OUYA-Arbeit macht der OUYA-Chat des Projektinhabers, hier nur berichten.
+
+- **Minimap: Position und Größe** (Entscheidung des Projektinhabers, 11.12.2026: „wir nehmen die 3 festen Positionen
+  mit den 3 Größen“). Zwei Menüzeilen unter der Minimap (Display → Features, nur mit Minimap an): „Minimap position“
+  Bottom left (Standard, wie bisher) / Top left / Top right, „Minimap size“ Small 20 % / Medium 27 % (Standard, wie
+  bisher) / Large 35 % der HUD-Höhe (höchstens derselbe Anteil der Breite wie bisher, Medium 30 %); 11 Sprachen und ein
+  Hilfetext. `minimap_view.h` `re4mm::Place(hud, shown, place, size)`: in der gewählten Ecke des gezeigten Bildteils,
+  zur Seite so weit wie nach oben/unten (4 % der Höhe), in jedem Bildformat dieselbe Regel; unten rechts bleibt die Ecke der
+  Lebensanzeige. Oben rückt die Karte unter das Information HUD, wo sich beide treffen würden (`re4mm::Below`; die App
+  schickt dessen Kasten als Anteile des Bildschirms, `CoreBridge.setMinimapAvoid`); unten bleibt alles wie bisher
+  (auch die Überdeckung mit dem Information HUD „Bottom left“, die der Projektinhaber am 05.11.2026 mit dessen
+  Platzwahl gelöst hat). Neue Einstellungen `minimapPlace`, `minimapSize` (GRAPHICS_PREFS), `CoreBridge.setMinimapPlace`.
+  Geprüft am PC: `tools/minimap_place_check` (13 Bildschirme × 6 Formate): Standard pixelgleich wie 1.2.10 (Tabelle
+  identisch, Ring in r101 16:9 und Native 20:9 byte-gleich), 702 Kombinationen in ihrer Ecke im Bild, 5 Fälle des
+  Ausweichens; Bilder aller 9 Kombinationen in r101 (16:9 und Native) und der Menüzeilen in 11 Sprachen
+  (`CoreMenuShotTest`) in `builds\workthread-1.2.11\minimap`. Überdeckung oben: die Zeitanzeige des Spiels (r333) sitzt
+  oben in der Mitte, Boss-Leben (r10b, r228) gehören zur Lebensanzeige unten rechts, Untertitel und Hinweise unten;
+  der Medaillen-Zähler erscheint an der Medaille selbst (wie bisher auch unter der Karte möglich), Gegner-Lebensbalken
+  hängen an den Gegnern (wie bisher); kurze Hinweise (`ScreenNote`) und Benchmark-Zeile oben in der Mitte. Nicht
+  geprüft: Gerät, Touch-Steuerung (deren Tasten können oben über der Karte liegen; RetroTouch bleibt unberührt),
+  Schießstand r22c im laufenden Spiel.
+- **Bloom wird mit der Spiel-Helligkeit nicht mehr stärker** (Tester zu 1.2.10: „bloom to be overexposed a little
+  bit“, Auftrag über den Koordinator, 11.12.2026). Befund: Der Bloom liest das EFB vor der Bildschirmkopie, seine
+  Schwelle hängt also nicht an der Helligkeit; aber die Bildschirmkopie hellt alles im EFB auf, den Schein mit (seit
+  1.2.10 `1 - (1 - c)^g`): bei +25 um 30 %, bei +50 um 55–60 % mehr Schein in dunkler Umgebung. Jetzt merkt sich
+  `GxCore::EfbCopy` die Helligkeit der letzten Bildschirmkopie (`xfbBrightness`, Summe/64, 1 in der Mitte), und
+  `kBloomAddFs` legt den Schein durch die Umkehrung der Kurve auf (`glow.y`, GLES und Vulkan): nach der Kopie liegt er
+  als derselbe „Screen“ über dem aufgehellten Bild wie in der Mitte. In der Mitte (64) bleibt alles pixelgleich (eigener
+  Zweig). Geprüft am PC (gx_chunk_render, frische Aufnahmen r201 Feuerschalen, r201 nah an einer Feuerschale, r111
+  Wandfackel, r204 Kerzenleuchter; Bloom Leicht/Stark × 64/+25/+50; Bilder `builds\workthread-1.2.11\bloom-brightness`
+  `p2-*`): Mitte 0 Pixel anders; Schein in dunkler Umgebung bei +25/+50 wie in der Mitte (−3 bis −7 % statt +30/+60 %),
+  rechnerisch genau wie der Screen des mittleren Scheins; GLES gegen Vulkan PSNR 52–58 dB. `gx_gl_check` (Vulkan-Build,
+  GL und Vulkan): neue Prüfung „with the game's brightness at +50 the glow as strong as at 64“ (Lampe: 103, Soll 102–104,
+  vorher 125–127); die drei Prüfungen „copy filter“ auf die Kurve von 1.2.10 gebracht (sie erwarteten noch die
+  GameCube-Verstärkung 123/77/250 und schlugen seit 81cf3f91 fehl; jetzt 117/81/182): 0 Fehler. Der reine GL-Build von
+  `gx_gl_check` baut schon vor dieser Änderung nicht (`TestMaxAnisotropy` steht unter `RE4_GX_VULKAN`), unverändert.
+  NDK-Syntaxprüfung armeabi-v7a/arm64-v8a ohne Fehler. Gerät ungeprüft.
+- **„Unschärfer“ seit dem Helligkeits-Fix** (derselbe Tester: „it's making a bit blurry look“): kein Schärfeverlust.
+  Die Bildschirmkopie liest dieselben Texel mit derselben Filterung wie vorher; 1.2.10 ändert nur die Farbkurve
+  (gemessen: das Bild bei +25/+50 ist Pixel für Pixel die Kurve des mittleren Bilds, im Mittel 0,4–0,6 Stufen
+  daneben). Weicher wirkt es, weil die Kurve hellen und mittleren Tönen Kontrast nimmt, damit Weiß nicht ausbrennt:
+  Feinkontrast gegen 1.2.9 bei +50 in mittleren Tönen 1,22–1,25× statt 1,62–1,73× des mittleren Bilds, helle Stellen
+  0,79–0,91× statt 0,55–0,70× (1.2.9 brannte dort aus). Ausschnitte in voller Größe (`p1-sharpness-*`) mit einem
+  Mittelweg (halb Kurve, halb alte Verstärkung) als Vorschlag; nicht festgeschrieben, Entscheidung beim Projektinhaber.
+- **Blood Mist** (Entscheidung des Projektinhabers, 11.12.2026: „Ja, Blood Mist“; aus dem roten Filter der Prüfrunde,
+  „nur den Nebel blutrot wie im Beispiel“). Eigene Menüzeile unter „Colour“ (Display): Off (Standard) / Light / Strong;
+  der Name bleibt in allen 11 Sprachen „Blood Mist“ (`check_translations.py` KEEP), Werte und Hilfezeile übersetzt.
+  Der Fog-Teil von `GxFragmentShader` färbt die Nebelfarbe, die das Spiel setzt, nach ihrer Helligkeit dunkel
+  karminrot (höchstens 105, Schwarz bleibt schwarz), je dichter der Nebel an der Stelle, desto mehr
+  (`smoothstep(0.2, 0.85, fog)`): Nahes behält seine Farben, der Dunst in der Ferne wird rot; HUD und Räume ohne Nebel
+  bleiben unverändert. Stärke über `fogParam[1].w` (`GxCore::fogTint`, 0 / 0,6 / 1), also ein Uniform in jedem
+  Nebel-Shader: Umschalten kostet nichts, aber der geänderte Shader-Text wird nach dem Update einmal neu übersetzt
+  (Shader-Vorbereitung, GL- und SPIR-V-Cache hängen am Quelltext). Neue Einstellung `bloodMist` (GRAPHICS_PREFS),
+  `CoreBridge.setBloodMist`, `GxRenderer::SetFogTint`, Test-Schalter `RE4_GX_FOG_TINT=1|2`. Geprüft am PC:
+  gx_chunk_render r10a, r103, r100, r117 GLES und Vulkan: Off 0 Pixel anders als 9b3caa57, Light/Strong 0 Pixel anders
+  als die gezeigten Entwurfsbilder (`builds\workthread-1.2.11\red-fog-draft`), r117 (ohne Nebel) unverändert;
+  `gx_gl_check` neue Prüfung im Nebeltest (dichter weißer Nebel Off 229, Light 148/109/115, Strong 94/30/39, dünner
+  Nebel bleibt 25) und 0 Fehler; App-Tests 282, 0 Fehler (neu `bloodMistMovesThroughThreeSteps`); Menübilder in 11
+  Sprachen `builds\workthread-1.2.11\blood-mist`; NDK-Syntaxprüfung beider ABIs ohne Fehler. Gerät ungeprüft. OUYA
+  unverändert.
+- **Bloom: Feuer aus der Nähe nicht mehr milchig, Schein breiter** (Tester zu 1.2.10: „it makes fire too much milky
+  when nearer. Bloom should spread widely“; Entscheidung des Projektinhabers nach den Bildern: „Beides einbauen“,
+  11.12.2026). Ursache: der schmale Kern (Light 1,0, Strong 1,2) und der breite Schein (0,7 / 0,9) lagen auf der
+  Flamme selbst und machten ein nahes Feuer zum weißen Fleck; der Schein reichte kaum weiter als die Flamme (etwa
+  12 / 18 Spielpixel). Jetzt: `kBloomPickFs` schreibt ins Alpha, wie weit der Texel selbst Licht ist (Mittel seiner
+  Taps von der Schwelle bis Weiß, smoothstep), die Blurs reichen es ungeweichzeichnet durch, `kBloomAddFs` dämpft den
+  Schein dort (`1 - 0,95 · Licht^0,6`): die Flamme behält ihre Farben, der Schein liegt um sie herum, eine Kerze von
+  wenigen Pixeln behält ihren Schein. Breiter Schein Light 1,6 / Strong 2,2, Kern 0,8 / 1,0, Blur-Abstände Light 1, 2
+  (vorher 1, 1,5), Strong 1, 2, 3,5 (vorher 1, 1,5, 2): etwa 25 / 55 % breiter (`BloomLook::step`, `curve`, `damp`,
+  `dampPower`; `RE4_GX_BLOOM_LOOK` liest 14 Werte). Gleiche Durchgänge und Taps; llvmpipe 5,8–6,5 ms gegen 5,9–6,6 ms
+  vorher (Rauschen). Bloom bleibt standardmäßig Aus.
+  Geprüft am PC: gx_chunk_render walk201a (nah an einer Feuerschale), r201, walk111a (Fackel), r204 (Kerzen), r101,
+  r100 (Tag), GLES und Vulkan, Bilder `builds\workthread-1.2.11\bloom-brightness\p3-*` (die gezeigten Entwurfsbilder;
+  festgeschrieben 0 Pixel anders); GLES gegen Vulkan 53–74 dB; `gx_gl_check` 0 Fehler (Kerze von 2 × 2 Pixeln
+  3 Pixel daneben +5 / +4, vorher +5 / +6). NDK-Syntaxprüfung beider ABIs ohne Fehler. Gerät ungeprüft.
+- **Helligkeit: der Mittelweg** (derselbe Tester: „it's making a bit blurry look“; Entscheidung des Projektinhabers
+  nach den Bildern `p1-sharpness-*`: „Beides einbauen“, 11.12.2026). `kCopyFs` `bright(c, g)` ist jetzt halb die
+  Kurve von 1.2.10 und halb die GameCube-Verstärkung bis Weiß: `0,5 (1 - (1 - c)^g) + 0,5 min(c g, 1)`. Grau 100 bei
+  +15 / −15 / Summe 160: 120 / 79 / 216 (1.2.10: 117 / 81 / 182, bis 1.2.10: 123 / 77 / 250); bei +50 Grau 128 → 204
+  (1.2.10 181, 1.2.9 227), Weiß bleibt weiß. Gilt in beide Richtungen: bei dunkleren Stufen wird Weiß wieder etwas
+  grau (Summe 34: 195 statt 255 in 1.2.10, 135 in 1.2.9; Summe 49: 225). Die Mitte (64) läuft weiter über den
+  eigenen Zweig (Verstärkung 1): pixelgleich. Der Bloom-Ausgleich aus 9b3caa57 (`kBloomAddFs`) nimmt die Umkehrung
+  der neuen Kurve: die von 1.2.10 und ein Newton-Schritt ohne zweites `pow` (bis 0,2/255 an der genauen Umkehrung
+  für Schein bis 0,6). Über Schwarz ist der Schein damit genau wie in der Mitte; über hellerem Grund etwas stärker,
+  weil der Mittelweg keine Kurve ist, durch die ein „Screen“ unverändert geht (bei +50 über Grau 40 etwa 7 von 255;
+  ohne Ausgleich 57). Geprüft am PC: r201, walk111a, walk201a, r101: Mitte GLES/Vulkan 0 Pixel anders als 45d80f59,
+  +25/+50 0 Pixel anders als die gezeigten Mittelweg-Bilder, GLES gegen Vulkan bei +50 52–58 dB; Bloom × Helligkeit
+  (walk201a, r201, walk111a, r204, Bilder `p4-final-bloom-brightness-*`): Schein in dunkler Umgebung gegen die Mitte
+  bei +25 +3 bis +5 %, bei +50 +8 bis +11 % (vor 9b3caa57 +30 / +55–60 %). `gx_gl_check` (Vulkan-Build, GL und
+  Vulkan) 0 Fehler: „copy filter“ auf 120 / 79 / 216, die Bloom-Prüfung bei +50 jetzt über einem schwarzen Raum
+  (genau, ±3: 100 gegen 100) und dem grauen (±10: 149 gegen 142, ohne Ausgleich 199). Gerät ungeprüft. OUYA
+  unverändert (dort bräuchte es dieselbe Zeile im Kopier-Shader von `gx_gl2.cpp`, ohne Bloom-Teil).
+- **Mittelweg nur auf der hellen Seite** (Entscheidung des Projektinhabers, 11.12.2026: „Nur Helle Seite.“): Summe
+  über 64 der Mittelweg wie oben, unter 64 wieder genau die Kurve von 1.2.10 (Weiß bleibt weiß; der Mittelweg in beide
+  Richtungen hätte es bei Summe 34 auf 195 gesetzt), 64 unverändert. `kBloomAddFs`: dunkel wieder die genaue
+  Umkehrung aus 9b3caa57, hell die Newton-Variante. Geprüft am PC: r201, walk111a, walk201a, r101, GLES und Vulkan,
+  Bloom aus: Summe 34 und 49 0 Pixel anders als 9b3caa57, 64/89/114 0 Pixel anders als dec3739b; Bloom bei −30
+  (Summe 34) in dunkler Umgebung gegen die Mitte −0,4 bis +0,1 % (walk201a, r201, walk111a, r204). `gx_gl_check`
+  (Vulkan-Build, GL und Vulkan) 0 Fehler: „copy filter“ jetzt auch Summe 114 (Grau 100 → 164, Weiß 255) und 34
+  (Grau → 59, Weiß 255), 49 wieder 81; die Bloom-Prüfung bei +50 und bei −30 über schwarzem und grauem Raum (−30
+  genau: 100 gegen 100, 114 gegen 113). Gerät ungeprüft; OUYA unverändert.
+- **Infinite Launcher: falsches Modell in der Untersuchungsansicht** (Nutzerbericht 11.12.2026, Bild: Schnelllader mit
+  sechs Patronen statt Raketenwerfer; Patch 0278, ein Fehler des Prototyps). Ursache in den Disc-Daten: die Prototyp-Disc
+  hat unter `SS/item/idm06d.bin/.tpl` (Gegenstand 0x6D) ein älteres Modell (47974 / 32832 Bytes); auf allen
+  Verkaufs-Discs (EU, US, JP, KR) sind `idm06d.bin/.tpl` Byte für Byte `idm035.bin/.tpl` (Raketenwerfer), und die
+  `exam_info`-Zeile für 0x6D in deren main.dol (5°, Teiler 2,5, Licht 2; seit Patch 0199 für Verkaufs-Discs) passt
+  dazu, die des Prototyps (30°, 1,1, Licht 4) zum Schnelllader. Weder Cheat noch Sprachpaket, Stack-Ammo oder
+  Texturpakete beteiligt (der Name und Text kommen richtig aus `ss_item.dat`). Patch 0278: mit den Discs des
+  Debug-Builds liest `SsItemExamine` (`ss_main.cpp`) für 0x6D `idm035`, und `examInfo` (`examine.cpp`) nimmt die
+  Verkaufszeile für 0x6D; Verkaufs-Discs unverändert. Erreichbar über den Händler nach einem Durchgang oder das
+  App-Cheat „Pick specials“. Geprüft am PC (i686-O2, ohne Fehler gebaut, `--check-modules` 114/0/0): r10f, Waffe per
+  `RE4_TEST_CASE_PUT` in den Koffer, Y, Untersuchen; vorher Prototyp-Disc der Schnelllader (wie im Nutzerbild),
+  nachher der Raketenwerfer, im Modellbereich pixelgleich zur EU-Disc (Unterschiede nur Schrift/Kofferzahlen, wie
+  EU gegen US); EU und US lesen weiter `idm06d`. Bilder `builds\workthread-1.2.11\infinite-launcher`. Kern-Build nötig.
+  Gerät ungeprüft; OUYA (gleicher Kern, Prototyp-Disc) ebenfalls betroffen, dort nichts geändert. Nächster freier
+  Patch 0279.
+- **Eigene Erfolge** (Entscheidung des Projektinhabers, 11.12.2026, zum Vorschlag
+  `builds\workthread-1.2.12-proposals\PROPOSAL-1.2.12.md`: die 20 Erfolge, Einblendung Stil B „Spiel-Stil“, Erfolgsseite
+  als Liste, seine Regeln, „Steady Aim soll Erfolge nicht sperren, Einmal-Cheats schon“ (am selben Tag geändert: Steady
+  Aim sperrt doch, siehe Regeln), Schrotflinte bleibt, kein
+  dynamisches Fadenkreuz; dafür heißt dieser Stand 1.3.0). Nur die Android-App; OUYA und Windows unverändert.
+  - Kern: `runtime/achievements.cpp` (Regeln, Zählen, Datei, Schnittstelle) und `runtime/achievements_state.h` (Zustand,
+    Ziele, JSON ohne `std::string`, weil die Spielflags-Dateien `-std=gnu++11` ohne libc++-Teile bauen; Host-Test
+    `re4_achievements_test`, 41 Prüfungen, läuft in `whole_build.sh`). Die Liste liegt als `achievements.json` im
+    Datenordner (pro Gerät, nie im Spielstand: Weiterspielen, Laden oder Instant-Laden nimmt nichts zurück), atomar über
+    `.tmp` geschrieben, eine unlesbare Datei wird zu `.bad` und die Liste beginnt leer. Format 1:
+    `{"format":1,"unlocked":[[id,unixSec],…],"pending":[ids],"counters":{kills,heads,knife,suplex,treasures,spent,medals}}`.
+  - Patch 0279 (13 Stellen in 12 Dateien, je ein Aufruf `re4_achv_event(art, wert, zeiger)`): `EmSetDieCnt` (jeder Tod,
+    den der Ergebnisbildschirm zählt), `SceChapterEnd` (Kapitel 1-3 und 4-4, Trefferquote vor dem Löschen der Zähler,
+    Berserker), r333 Spielende (`g_continue_cnt`), `em10FSAction` Suplex, `stage.cpp` blaue Medaillen, beide
+    Schatz-Klang-Stellen in `sce_at.cpp`, `merchant.cpp` und `ss_shop.cpp` (Kauf, Tuning), r22c Kronkorken-Satz, em21
+    Hund aus der Falle, r20d Ende von Ashleys Teil; in `game.cpp` `gameInit` und die Spielschleife (`re4_achv_frame`)
+    auf bestehenden Zeilen, weil die Byte-View-Stelle `game.cpp:1029` sonst aus dem ±40-Zeilen-Fenster rutscht.
+  - Regeln: nur Leons Geschichte (keine Extra-Spiele, kein Titel, keine Debug-Testräume). Solange ein Cheat der
+    Cheat-Abschnitte Spieler, Waffen oder Allgemein und Inventar an ist, zählt und öffnet nichts (Wunsch des
+    Projektinhabers über den Koordinator, 11.12.2026, vor dem Push von 1.3.0: „Alle darunter inkl. GEGNER UND UMGEBUNG …
+    dürfen aktiv sein“; danach „Steady Aim soll auch sperren, sorry mein Fehler“): unendliche Gesundheit/Munition,
+    One-Hit-Kills, Unsichtbar, Steady Aim (Bit 31, darum `uint32_t`), Auto-QTE, Stack items, Händler „alles“, dazu eine
+    andere Spielfigur (Leons Geschichte als Leon gespielt) (`re4achv::cheatsBlock` in `achievements_state.h`, im
+    Host-Test geprüft, mit `re4_cheats_wanted`, `re4_stack_items`, `re4_merchant_all`). Kostüme, Berserker und nichts aus
+    „Gegner und Umgebung“ oder darunter sperren (Zufallsgegenstände, Zufallsgegner, Mehr Gegner, Lebensbalken, Bloody,
+    Genickbruch, Mods); Zufallsgegenstände und Genickbruch sperrten bis 0268e07d, Steady Aim sperrte bis 789b97d6 nicht. Einmal-Knöpfe der Cheat-Seite (alle in Waffen und Allgemein und Inventar: Waffen und Gegenstände in den
+    Koffer, Erste-Hilfe-Spray, Kräuter, Extras, Koffer, Geld, Munition auffüllen), das Debug-Menü und ein Debug-Start
+    markieren das Spiel dauerhaft (Merker 0xC4
+    in `pG->pad_82ED[0]`, Art in `[1]`, wird mit dem Spielstand gespeichert): es bringt keine Erfolge mehr, ein neues
+    Spiel wieder. Kopfschuss = Ganado (em10 0x10–0x20 außer 0x18), Trefferzone 5, Kugelwaffe; Messer = `m_Wep` 0x10.
+  - Einblendung: die App fragt alle 250 ms (`kAchievements` = 59 über IPC, `re4_core_achievements` op 0 bis 4): Bit 0
+    „spielt“ = seit ≥1 s die HUD-Regel frei (`re4_hud_off_now`: kein Ereignis, Film, Unterbildschirm, Aufheben,
+    Schreibmaschine, Tod, Tür, Optionen, Titel, Laden), nicht r120 (die Eröffnungsfahrt hat keinen eigenen Merker), kein
+    Fotomodus (den Aufnahmemodus prüft die App, siehe OUYA unten); Bit 1 Cheat sperrt, Bit 2 markiert, die Wartenden ab Bit 8. op 1 nimmt den nächsten (mit
+    Klang: der Schatz-Klang des Spiels, `SndCall(0, 0x13)`, kein neuer Ton in Repo oder APK), op 2 der Zustand als JSON
+    mit `paused`/`marked`, op 3 zurücksetzen, op 4 neu lesen (nach dem Import).
+  - App: `Achievements` (Namen, Texte, Gruppen, Ziele, Lesen, Zusammenführen beim Import: freigeschaltet aus beiden mit
+    dem früheren Datum, jeder Zähler der größere), `AchievementOverlay` (Stil B: dunkles Band oben in der Mitte, zu den
+    Seiten auslaufend, goldene Linien, Serifen kursiv; Größe nach der Bildhöhe, 0,35 s herein, 8 s, 0,35 s hinaus,
+    nacheinander; Arabisch, Chinesisch, Hindi, Russisch in der Schrift des Geräts, Arabisch gespiegelt),
+    `AchievementIcon` (der Kelch aus der Disc des Spielers: `ss/<Sprache>/ss_item.dat`, Eintrag 1, Textur 110, Bilder
+    24 blau / 25 rot, C8 66 × 48, nur im Speicher; sonst ein selbst gezeichneter Kelch), `AchievementViews`; `CoreMenu`:
+    Abschnitt „Achievements“ auf der Hauptseite zwischen Instant save und Performance profile, Listen-Seite (Übersicht,
+    Schalter Pop-ups/Sound und „Reset…“ rot mit Rückfrage in einer Reihe aus drei gleich breiten Zellen (Wunsch des
+    Projektinhabers, 11.12.2026; ein zu schmales Fenster klappt die Reihe um, statt ein Wort zu trennen;
+    `CoreMenuLayoutTest.achievementsPageHasItsThreeButtonsInOneRow`: 11 Sprachen, Schrift 1/1,15/1,3, ab 600 dp eine
+    Reihe, D-Pad hin und zurück, Arabisch von rechts), Gruppen, Fortschritt, Datum, gesperrte grau, geheime „???“ mit
+    Schloss), Zeile „Cheats on – achievements paused“ oben auf der Cheat-Seite (nur bei den sperrenden Cheats, auch
+    Steady Aim; Kostüme oder ein Cheat aus „Gegner und Umgebung“ allein zeigen sie nicht);
+    Export Player Data (.zip) nimmt `achievements.json` mit, der Import führt zusammen, Delete All Data löscht sie.
+    Neue Einstellungen `achievementPopups`, `achievementSound` (GAME_PREFS, Standard an). 11 Sprachen
+    (`check_translations.py` ohne Fehler).
+  - Test-Schalter: `RE4_ACHV_LOG=1` (jede Zählung, jeder Wechsel „spielt“/„wartet“ mit den Status-Wörtern),
+    `RE4_ACHV_TEST=1` (spielt die Einblendung im Log nach: die erste nach 30 freien Bildern, dann alle 261; zählt auch im
+    Debug-Start), in `state_trace.cpp` `RE4_TEST_EM_KILL_KIND` (Waffe des Test-Treffers, hex) und
+    `RE4_TEST_EM_KILL_PART` (Trefferzone, −1 die erste).
+  - Am PC geklärt (Debug-Disc, r101, Ganado em10 0x15): `m_Wep` und die Trefferzone stehen bei `EmSetDieCnt` noch auf
+    dem tötenden Treffer (Pistole 0x01, Schrotflinte 0x03, Gewehr 0x09, Messer 0x10, Explosion 0x13, Tritt 0x14 gezählt;
+    Kopf nur mit Zone 5 und Kugelwaffe). Andere Gegnerarten nur im Code gelesen (`cDmgInfo::clear/move` behalten
+    `m_Wep`); ein Tod ohne neuen Treffer behält die Art des letzten Treffers. `EmSetDieCnt` zählt jeden Tod, den der
+    Ergebnisbildschirm zählt (Explosionen auch durch Fässer/Dynamit, Tritte, Stürze über den Schadensweg), nicht das
+    gescriptete Verschwinden (`Die_Lost` direkt, em10 4693/7012), em10 Typ 6 und Tiere: „Hunting Season“ zählt wie
+    „Gegner besiegt“. Szenarien: 100. Kill und 50. Kopfschuss im selben Bild, zwei Einblendungen nacheinander (Bild
+    1236 und 1497); Cheat sperrt; ein Einmal-Knopf markiert, spätere Kills zählen nicht; zur neuen Cheat-Regel (r101,
+    je drei Kopfschuss-Kills): Zufallsgegenstände an und Genickbruch an zählen, Gesundheit an und Steady Aim an sperren;
+    Debug-Start markiert; Eröffnungsfahrt r120 und Anfangsszene r100: die Einblendung wartet bis Leon frei ist.
+    Nicht im laufenden Spiel ausgelöst (nur gebaut): Kapitelende, Spielende, Bosse, Suplex, Medaillen, Schätze, Händler,
+    Kronkorken, Hund, Ashley. Gerät ungeprüft. Kern-Build nötig. Nächster freier Patch 0280.
+  - OUYA (Wunsch des Projektinhabers über den Koordinator, 11.12.2026: Erfolge später auch auf die OUYA): der Kern-Teil
+    (`achievements.cpp`, `achievements_state.h`, Patch 0279, Test) braucht nur, was beide Kerne haben; die OUYA-Kette hat
+    0001–0278 ohne 0277, und 0279 berührt deren Dateien nicht. Am PC auf einer Wegwerf-Kopie von RE4-OUYA b3e94992
+    geprüft (RE4-OUYA selbst unverändert): alles passt, nur drei Zeilen in `re4_core.h`, `re4_core_client.h`,
+    `re4_core_ipc.h` gehören dort hinter die Genickbruch-Zeilen (der Nachbar hier ist der Aufnahmemodus). „Rot sehen“
+    (Berserker) ist auf der OUYA nicht zu holen (dort kein Berserker). Übergabe-Notiz im Notizordner des Koordinators
+    (`achievements-ouya-port.md`).
+  - Bilder (nur lokal, enthalten Spielgrafik): `builds\workthread-1.3.0\pictures` (`game` r101 aus dem PC-Kern,
+    16:9 und Native 20:9 mit `RE4_VIEW_ASPECT=1.6667`; `overlay` die echte Einblendung der App darüber, en/de/ar/ru/zh;
+    `menu` Hauptseite, Liste, Cheat-Zeile in en/de/ar). Erzeugt von `AchievementsTest` mit `RE4_ACHV_SHOTS`,
+    `RE4_ACHV_MENU_SHOTS` und `RE4_ACHV_DISC` (Pfad zur `ss_item.dat`).
+
 ## 1.2.10 (ab 10.12.2026, Branch `workthread-1210` auf 1.2.9 = 8646b025)
 
 versionName 1.2.10, versionCode 143, Releasetext `port/android-decomp/docs/releases/v1.2.10.md`. 1.2.9 ist seit

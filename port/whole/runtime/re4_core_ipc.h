@@ -101,6 +101,8 @@ enum MsgType : uint32_t {
     kSetHudMove = 68,       // a = x, b = y (re4_core_set_hud_move)
     kSetReqHud = 70,        // a = 1 on (re4_core_set_req_hud)
     kRecordingMode = 58,   // a = on: "Recording mode" (no reply; re4_core_set_recording_mode, 1.2.9)
+    kAchievements = 59,    // a = op, b = arg, c = the text's size -> a = the result, text: the state (op 2)
+                           // (re4_core_achievements, 1.3.0)
     kPhotoInput = 53,      // a, b, c = the free camera's input (no reply; re4_core_photo_input, 1.1.0)
     kPhotoMode = 52,       // a = op (1 on, 0 off, 2 mask), b = the mask (no reply; re4_core_photo_mode, 1.1.0)
     kSetMoreEnemies = 51,  // a = the seed of "More enemies", 0 off (no reply; re4_core_set_more_enemies, 1.1.0)

@@ -144,6 +144,7 @@ struct CoreApi {
   void (*mouseMenu)(float, float, int){};  // optional (cores since 1.1.0): the mouse in the game's menus
   void (*quickReload)(void){};    // optional (cores since 1.1.0): one reload without the aim
   int (*quickWeapon)(int, char *, int, int *){};  // optional (cores since 1.1.7): "Quick weapon switch"
+  int (*achievements)(int, int, char *, int){};  // optional (cores since 1.3.0): the own achievements
   void (*photoMode)(int, int){};  // optional (cores since 1.1.0): photo mode
   void (*photoInput)(int, int, int){};
   int (*rtShadows)(void){};       // optional (cores since 16.11.2026): the real-time shadows the core knows
@@ -520,6 +521,7 @@ void loadCore(JNIEnv *env) {
   api.mouseMenu = reinterpret_cast<void (*)(float, float, int)>(dlsym(api.main, "re4_core_mouse_menu"));
   api.quickReload = reinterpret_cast<void (*)(void)>(dlsym(api.main, "re4_core_quick_reload"));
   api.quickWeapon = reinterpret_cast<int (*)(int, char *, int, int *)>(dlsym(api.main, "re4_core_quick_weapon"));
+  api.achievements = reinterpret_cast<int (*)(int, int, char *, int)>(dlsym(api.main, "re4_core_achievements"));
   api.photoMode = reinterpret_cast<void (*)(int, int)>(dlsym(api.main, "re4_core_photo_mode"));
   api.photoInput = reinterpret_cast<void (*)(int, int, int)>(dlsym(api.main, "re4_core_photo_input"));
   api.rtShadows = reinterpret_cast<int (*)(void)>(dlsym(api.main, "re4_core_rt_shadows"));
@@ -772,11 +774,17 @@ std::atomic<int> optMinimap{0};   // the menu's minimap (CoreBridge.setMinimap)
 std::atomic<int> optRecording{0};
 // 1.1.6: the minimap's "Treasures and items" (CoreBridge.setMinimapPickups): 0 off, 1 shown, 2 hidden ones too
 std::atomic<int> optMinimapPickups{0};
+// (1.3.0) the minimap's place and size (CoreBridge.setMinimapPlace, re4mm::Place): bottom left and medium as always
+std::atomic<int> optMinimapPlace{re4mm::kPlaceBottomLeft}, optMinimapSize{re4mm::kSizeMedium};
+// (1.3.0) the Information HUD's box on the screen while it shows (CoreBridge.setMinimapAvoid): its edges as parts of
+// the screen's width and height from the top left; a map at a top place moves below it (re4mm::Below)
+std::atomic<float> hudBoxLeft{0.0f}, hudBoxTop{0.0f}, hudBoxRight{0.0f}, hudBoxBottom{0.0f};
 std::atomic<int> optFlares{0};    // the menu's lens flares: 0 off, 1 lens flares, 2 halos + lens flares (CoreBridge.setFlares; or RE4_GX_FLARES=1)
 std::atomic<int> optCrt{0};       // the menu's CRT (CoreBridge.setCrt: 0 off, 1 light, 2 strong; or RE4_GX_CRT)
 std::atomic<int> optShadows{0};  // real-time shadows (CoreBridge.setShadows, RealtimeShadows.java)
 std::atomic<int> optBloom{0};     // the menu's bloom (CoreBridge.setBloom, 0.99.13: 0 off, 1 light, 2 strong; or RE4_GX_BLOOM)
 std::atomic<int> optColour{0};    // the menu's colour (CoreBridge.setColour: mode * 4 + level; or RE4_GX_COLOUR=M,L)
+std::atomic<int> optBloodMist{0}; // the menu's Blood Mist (CoreBridge.setBloodMist, 1.3.0: 0 off, 1 light, 2 strong; or RE4_GX_FOG_TINT)
 std::atomic<int> optPsx{0};       // the menu's PSone demake (CoreBridge.setPsx; or RE4_GX_PSX=1)
 // HD textures of the player's pack (CoreBridge.setTexturePack, port/docs/textur-lader-plan.md): the open pack (null:
 // off), its first level (1: "Sharpness: Half"), the replacements' budget; what the renderer did with it (texturePackUse)
@@ -2069,10 +2077,19 @@ bool minimapBuild(int format, unsigned xh, bool wide, re4gx::GxOverlay *out) {
   const int dotLineFirst = static_cast<int>(v.size() / 6);
   v.insert(v.end(), dotLines.begin(), dotLines.end());
   const int dotTriVerts = dotLineFirst - dotFirst, dotLineVerts = static_cast<int>(v.size() / 6) - dotLineFirst;
-  // its square at the bottom left of the game's HUD, mirroring the gauge at the bottom right in every format
+  // its square at the bottom left of the game's HUD, mirroring the gauge at the bottom right in every format; since
+  // 1.3.0 at the top left or right too, in three sizes (the menu), there below the Information HUD where they meet
   re4mm::Rect hud, pic;
   re4mm::PictureRects(format, width, height, static_cast<int>(xh), &hud, &pic, wide);
-  re4mm::Rect at = re4mm::Place(hud, re4mm::Shown(format, hud, pic));
+  const re4mm::Rect shown = re4mm::Shown(format, hud, pic);
+  const int place = optMinimapPlace.load();
+  re4mm::Rect at = re4mm::Place(hud, shown, place, optMinimapSize.load());
+  const float boxL = hudBoxLeft.load(), boxT = hudBoxTop.load(), boxR = hudBoxRight.load(), boxB = hudBoxBottom.load();
+  if (boxR > boxL && boxB > boxT) {
+    const int x0 = static_cast<int>(boxL * width), x1 = static_cast<int>(boxR * width + 0.999f);
+    const int y0 = static_cast<int>((1.0f - boxB) * height), y1 = static_cast<int>((1.0f - boxT) * height + 0.999f);
+    at = re4mm::Below(at, {x0, y0, x1 - x0, y1 - y0}, shown, place);
+  }
   at.x = std::max(0, std::min(width - at.w, at.x + width * gMapDx.load() / 100));
   at.y = std::max(0, std::min(height - at.h, at.y + height * gMapDy.load() / 100));
   const int size = at.w;
@@ -2092,7 +2109,7 @@ bool minimapBuild(int format, unsigned xh, bool wide, re4gx::GxOverlay *out) {
   if (!minimap.logged || key != minimap.placeLogged) {
     minimap.logged = true;
     minimap.placeLogged = key;
-    LOG("minimap: drawn (%d x %d at %d %d, picture format %d)", size, size, at.x, at.y, format);
+    LOG("minimap: drawn (%d x %d at %d %d, picture format %d, place %d)", size, size, at.x, at.y, format, place);
   }
   return true;
 }
@@ -2902,6 +2919,8 @@ bool drawGx() {
     gx->SetColour(colourEnvMode, colourEnvLevel);
   else
     gx->SetColour(colour / 4, colour % 4);
+  static const int bloodMistEnv = getenv("RE4_GX_FOG_TINT") ? atoi(getenv("RE4_GX_FOG_TINT")) : 0;
+  gx->SetFogTint(bloodMistEnv > 0 ? bloodMistEnv : optBloodMist.load());
   static const bool flaresEnv = getenv("RE4_GX_FLARES") && *getenv("RE4_GX_FLARES") == '1';
   gx->SetFlares(optFlares.load() != 0 || flaresEnv);
   gx->SetFlareHalos(optFlares.load() != 1);
@@ -3886,6 +3905,7 @@ void useCoreProcess(const std::string &why) {
   api.mouseMenu = re4ipc_mouse_menu;
   api.quickReload = re4ipc_quick_reload;
   api.quickWeapon = re4ipc_quick_weapon;
+  api.achievements = re4ipc_achievements;
   api.photoMode = re4ipc_photo_mode;
   api.photoInput = re4ipc_photo_input;
   api.rtShadows = re4ipc_rt_shadows;
@@ -4456,6 +4476,34 @@ extern "C" JNIEXPORT jstring JNICALL Java_com_ast_re4decomp_CoreBridge_quickWeap
   return env->NewStringUTF(name);
 }
 
+// (1.3.0) The game's last picture on the surface (drawGx: left, top, width, height in buffer pixels, y down): where the
+// achievements' overlay goes; false before the first picture
+extern "C" JNIEXPORT jboolean JNICALL Java_com_ast_re4decomp_CoreBridge_pictureBox(JNIEnv *env, jclass, jintArray out) {
+  if (!out || env->GetArrayLength(out) < 4) return JNI_FALSE;
+  const jint box[4] = {picX.load(), picY.load(), picW.load(), picH.load()};
+  if (box[2] <= 0 || box[3] <= 0) return JNI_FALSE;
+  env->SetIntArrayRegion(out, 0, 4, box);
+  return JNI_TRUE;
+}
+
+// The own achievements (1.3.0, runtime/achievements.cpp, re4_core_achievements): op 0 the state for the overlay (bit 0
+// the player plays, bit 1 a cheat blocks, bit 2 the game is marked, bits 8..15 how many wait), 1 the next one to show
+// (arg 1: with the game's chime), 3 reset, 4 the file read again; -1 with a core without them
+extern "C" JNIEXPORT jint JNICALL Java_com_ast_re4decomp_CoreBridge_achievements(JNIEnv *, jclass, jint op, jint arg) {
+  if (!api.achievements || op == 2) return -1;
+  return api.achievements(op, arg, nullptr, 0);
+}
+
+// The achievements' state for the list page: achievements.json's text with "paused" and "marked"; null with a core
+// without them
+extern "C" JNIEXPORT jstring JNICALL Java_com_ast_re4decomp_CoreBridge_achievementsState(JNIEnv *env, jclass) {
+  if (!api.achievements) return nullptr;
+  std::vector<char> text(16384, 0);
+  const int n = api.achievements(2, 0, text.data(), static_cast<int>(text.size()));
+  if (n <= 0 || n >= static_cast<int>(text.size())) return nullptr;
+  return env->NewStringUTF(text.data());
+}
+
 // Photo mode (1.1.0, runtime/photo_mode.cpp): op 1 on with the mask, 0 off, 2 the mask; false: a core without it.
 extern "C" JNIEXPORT jboolean JNICALL Java_com_ast_re4decomp_CoreBridge_photoMode(JNIEnv *, jclass, jint op, jint mask) {
   if (!api.photoMode) return JNI_FALSE;
@@ -4781,6 +4829,30 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setMinimap(J
   if (optMinimap.exchange(want) != want) LOG("minimap: %s", want ? "on" : "off");
 }
 
+// The minimap's place and size (1.3.0, the project owner's decision 11.12.2026; re4mm::Place): place 0 bottom left,
+// 1 top left, 2 top right; size 0 small, 1 medium, 2 large. Others: bottom left, medium.
+extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setMinimapPlace(JNIEnv *, jclass, jint place,
+                                                                                    jint size) {
+  const int p = place < 0 || place >= re4mm::kPlaces ? re4mm::kPlaceBottomLeft : static_cast<int>(place);
+  const int z = size < 0 || size >= re4mm::kSizes ? re4mm::kSizeMedium : static_cast<int>(size);
+  static const char *const kPlaceNames[] = {"bottom left", "top left", "top right"};
+  static const char *const kSizeNames[] = {"small", "medium", "large"};
+  if (optMinimapPlace.exchange(p) != p || optMinimapSize.exchange(z) != z)
+    LOG("minimap: %s, %s (the menu)", kPlaceNames[p], kSizeNames[z]);
+}
+
+// (1.3.0) The Information HUD's box (CoreActivity): its edges as parts of the screen from the top left; all 0 while it
+// is hidden. A map at a top place keeps below it.
+extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setMinimapAvoid(JNIEnv *, jclass, jfloat left,
+                                                                                    jfloat top, jfloat right,
+                                                                                    jfloat bottom) {
+  const bool box = right > left && bottom > top;
+  hudBoxLeft.store(box ? left : 0.0f);
+  hudBoxTop.store(box ? top : 0.0f);
+  hudBoxRight.store(box ? right : 0.0f);
+  hudBoxBottom.store(box ? bottom : 0.0f);
+}
+
 // Lens flares (the menu, wish of the project owner, 04.11.2026): a faint glow at the game's lights (GxRenderer::SetFlares);
 // since 0.99.6 three steps (wish of the project owner, 09.11.2026): 0 off, 1 the lens flares' ghosts only, 2 halos + lens
 // flares (the glow and star at each light too, as before)
@@ -4825,6 +4897,14 @@ extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setColour(JN
   const int m = mode < 0 || mode > 7 ? 0 : mode, l = level >= 2 ? 2 : 1;
   if (optColour.exchange(m * 4 + l) != m * 4 + l)
     LOG("colour: mode %d, %s", m, l == 2 ? "strong" : "light");
+}
+
+// Blood Mist (the menu, 1.3.0, the project owner: "Ja, Blood Mist"; GxRenderer::SetFogTint): the game's fog turned
+// blood red; 0 off, 1 light, 2 strong.
+extern "C" JNIEXPORT void JNICALL Java_com_ast_re4decomp_CoreBridge_setBloodMist(JNIEnv *, jclass, jint level) {
+  const int want = level < 0 ? 0 : level > 2 ? 2 : level;
+  if (optBloodMist.exchange(want) != want)
+    LOG("Blood Mist: %s", want == 2 ? "strong" : want == 1 ? "light" : "off");
 }
 
 // Sharpen (the menu, 0.99.2): a contrast-adaptive sharpening of every picture after FXAA, movies left out

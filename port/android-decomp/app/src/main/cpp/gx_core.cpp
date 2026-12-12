@@ -645,7 +645,8 @@ void GxCore::FillPixel(const ShaderKey &k) {
   px.fog[1][0] = static_cast<float>((bp[0xF2] >> 16) & 255);
   px.fog[1][1] = static_cast<float>((bp[0xF2] >> 8) & 255);
   px.fog[1][2] = static_cast<float>(bp[0xF2] & 255);
-  px.fog[1][3] = 0.0f;
+  // (1.3.0) Blood Mist: how far the fog turns red (GxFragmentShader's fog: 0 off, 0.6 light, 1 strong)
+  px.fog[1][3] = fogTint >= 2 ? 1.0f : fogTint == 1 ? 0.6f : 0.0f;
   for (int i = 0; i < 8; i++) {
     px.coordSize[i][0] = static_cast<float>((bp[0x30 + 2 * i] & 0xFFFF) + 1);
     px.coordSize[i][1] = static_cast<float>((bp[0x31 + 2 * i] & 0xFFFF) + 1);
@@ -1454,6 +1455,7 @@ void GxCore::SetColour(int mode, int level) {
   this->colourMode = mode < 0 || mode > 7 ? 0 : mode;
   this->colourStrength = level >= 2 ? 1.0f : 0.5f;
 }
+void GxCore::SetFogTint(int level) { this->fogTint = level < 0 ? 0 : level > 2 ? 2 : level; }
 void GxCore::SetFlares(bool on) { this->flaresOn = on; }
 void GxCore::SetFlareHalos(bool on) { this->flareHalos = on; }
 void GxCore::SetBloom(int level) { this->bloomLevel = level < 0 ? 0 : level > 2 ? 2 : level; }
@@ -2305,17 +2307,26 @@ const GxCore::BloomLook &GxCore::BloomLookOf(int level) {
   // budget for bright pictures (the title's sky about as before, a muzzle flash at least as before), laid over as a
   // screen (kBloomAddFs). Chosen on the PC with the renders of r111, r113, r11a, r11c, r105, r203, r209, r20a, the
   // dock (r11b), muzzle flashes and the EU title (port/docs/whole-program-status.md, 0.99.14).
-  static BloomLook light{0.62f, 0.4f, 0.70f, 0.88f, 0.7f, 1.0f, 2, 0.25f, 0.012f, 0.4f, 4.0f};
-  static BloomLook strong{0.58f, 0.4f, 0.66f, 0.86f, 0.9f, 1.2f, 3, 0.25f, 0.018f, 0.4f, 4.0f};
-  // (the PC's choice of the values: RE4_GX_BLOOM_LOOK="base,slope,lo,hi,strength,core,keepMax,cap,least,power" for the
+  // 1.3.0 (a tester: "it makes fire too much milky when nearer. Bloom should spread widely not doing the fire
+  // milky"; the project owner after the pictures: "Beides einbauen", 11.12.2026): until then the narrow core (light
+  // 1.0, strong 1.2) and the wide glow (0.7 / 0.9) lay on the flame itself and turned a near fire into a white blot,
+  // the glow around it hardly wider than the flame. Now the core a little lower (0.8 / 1.0), the wide glow stronger
+  // (1.6 / 2.2) and wider (blur pairs at 1, 2 / 1, 2, 3.5 texels a tap instead of 1, 1.5 / 1, 1.5, 2: about 25 / 55 %
+  // wider), and on the light itself the glow damped (0.95, to the power 0.6; kBloomPickFs' light): the flame keeps its
+  // colours, the glow lies around it; a candle of a few pixels keeps its glow. The same passes and taps (the cost as
+  // before).
+  static BloomLook light{0.62f, 0.4f, 0.70f, 0.88f, 1.6f, 0.8f, 2, 0.25f, 0.012f, 0.4f, 4.0f, 1.0f, 0.0f, 0.95f, 0.6f};
+  static BloomLook strong{0.58f, 0.4f, 0.66f, 0.86f, 2.2f, 1.0f, 3, 0.25f, 0.018f, 0.4f, 4.0f, 0.75f, 0.25f, 0.95f, 0.6f};
+  // (the PC's choice of the values: RE4_GX_BLOOM_LOOK="base,slope,lo,hi,strength,core,keepMax,cap,least,power,step,
+  // curve,damp,dampPower" for the
   // level RE4_GX_BLOOM draws, gx_chunk_render)
   static bool read = false;
   if (!read) {
     read = true;
     if (const char *e = std::getenv("RE4_GX_BLOOM_LOOK")) {
       BloomLook &l = level >= 2 ? strong : light;
-      std::sscanf(e, "%f,%f,%f,%f,%f,%f,%f,%f,%f,%f", &l.base, &l.slope, &l.lo, &l.hi, &l.strength, &l.core, &l.keepMax,
-                  &l.cap, &l.least, &l.power);
+      std::sscanf(e, "%f,%f,%f,%f,%f,%f,%f,%f,%f,%f,%f,%f,%f,%f", &l.base, &l.slope, &l.lo, &l.hi, &l.strength, &l.core,
+                  &l.keepMax, &l.cap, &l.least, &l.power, &l.step, &l.curve, &l.damp, &l.dampPower);
     }
   }
   return level >= 2 ? strong : light;
@@ -3622,9 +3633,13 @@ void GxCore::EfbCopy(std::uint32_t control) {
   // clipped at white, so the bright parts burnt out from about +10 on, like a camera's exposure (the project
   // owner, 10.12.2026). A display copy away from the middle takes it as brightness now (kCopyFs, a negative gain):
   // the dark parts as bright as before, white stays white. The middle (64) stays the same, pixel for pixel; texture
-  // copies (the game's effects read them) keep the GameCube's gain.
+  // copies (the game's effects read them) keep the GameCube's gain. 1.3.0: on the bright side the middle way, half
+  // that curve and half the gain (kCopyFs; a tester: "a bit blurry look"; the project owner: "Beides einbauen", "Nur
+  // Helle Seite.").
   if (toXfb && !depth && p.gain != 1.0f)
     p.gain = -p.gain;
+  if (toXfb && !depth)
+    xfbBrightness = p.gain < 0.0f ? -p.gain : 1.0f;  // (1.3.0) for the bloom's next glow (kBloomAddFs)
   // the TV filter: a display copy blends the lines above and below with the copy filter's taps (they
   // hold the gain as well), one original line (the scale) apart
   if (toXfb && !depth && tvFilter) {
