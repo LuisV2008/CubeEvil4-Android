@@ -33,28 +33,27 @@ wr("port/whole/runtime/se_override.cpp", r'''// Sonidos de sustitucion para el m
 // Sin archivo, o con RE4_SE_OFF=1, todo suena como siempre.
 #include <sys/stat.h>
 
-#include <cstdio>
-#include <cstdlib>
-#include <cstring>
-#include <memory>
 #include <mutex>
-#include <vector>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
+// Sin <vector> ni <memory>: esta biblioteca se compila con las opciones del juego (sin la libc++ completa).
 namespace {
-typedef std::shared_ptr<const std::vector<short> > Pcm;  // 32 kHz, estereo intercalado
+struct Pcm { short* data; int frames; };  // 32 kHz, estereo intercalado; los buffers viejos no se liberan (una voz puede usarlos)
 // Una ranura = un archivo <bloque>_<cue principal>.wav, que vale para todos los cues de `no` (0 = fin de la lista).
 // 0x10A = "mover el objeto en la mano" (el parche 0904 cambia ese SndCall de ss_pzzl.cpp; sin archivo suena el 0xA).
 struct Slot { int blk; int main; int no[4]; long long stamp; Pcm pcm; };
 Slot gSlot[] = {
-    { 0, 0x006, { 0x06, 0, 0, 0 }, -1, Pcm() },         // mover el cursor
-    { 0, 0x00A, { 0x0A, 0, 0, 0 }, -1, Pcm() },         // cambiar de apartado
-    { 0, 0x027, { 0x27, 0x28, 0x29, 0 }, -1, Pcm() },   // combinar
-    { 0, 0x00D, { 0x0D, 0, 0, 0 }, -1, Pcm() },         // levantar un objeto
-    { 0, 0x10A, { 0x10A, 0, 0, 0 }, -1, Pcm() },        // mover el objeto en la mano
-    { 0, 0x00B, { 0x0B, 0, 0, 0 }, -1, Pcm() },         // girar el objeto
+    { 0, 0x006, { 0x06, 0, 0, 0 }, -1, { 0, 0 } },         // mover el cursor
+    { 0, 0x00A, { 0x0A, 0, 0, 0 }, -1, { 0, 0 } },         // cambiar de apartado
+    { 0, 0x027, { 0x27, 0x28, 0x29, 0 }, -1, { 0, 0 } },   // combinar
+    { 0, 0x00D, { 0x0D, 0, 0, 0 }, -1, { 0, 0 } },         // levantar un objeto
+    { 0, 0x10A, { 0x10A, 0, 0, 0 }, -1, { 0, 0 } },        // mover el objeto en la mano
+    { 0, 0x00B, { 0x0B, 0, 0, 0 }, -1, { 0, 0 } },        // girar el objeto
 };
 const int kSlots = 6;
-struct Voice { Pcm pcm; int pos; int gain; };
+struct Voice { const short* data; int frames; int pos; int gain; };
 const int kVoices = 6;
 Voice gVoice[kVoices];
 std::mutex gLock;
@@ -72,44 +71,57 @@ unsigned le32(const unsigned char* p) { return p[0] | (p[1] << 8) | (p[2] << 16)
 // WAV PCM de 16 bits (1 o 2 canales, cualquier frecuencia) -> 32 kHz estereo
 Pcm loadWav(const char* path)
 {
+    Pcm none = { 0, 0 };
     FILE* f = fopen(path, "rb");
-    if (!f) return Pcm();
-    std::vector<unsigned char> b;
-    unsigned char buf[8192];
-    size_t n;
-    while ((n = fread(buf, 1, sizeof buf, f)) > 0 && b.size() < (16u << 20)) b.insert(b.end(), buf, buf + n);
+    if (!f) return none;
+    fseek(f, 0, SEEK_END);
+    long size = ftell(f);
+    fseek(f, 0, SEEK_SET);
+    if (size < 44 || size > (16 << 20)) { fclose(f); return none; }
+    unsigned char* b = (unsigned char*) malloc((size_t) size);
+    if (!b) { fclose(f); return none; }
+    const size_t got = fread(b, 1, (size_t) size, f);
     fclose(f);
-    if (b.size() < 44 || memcmp(&b[0], "RIFF", 4) || memcmp(&b[8], "WAVE", 4)) return Pcm();
+    if ((long) got != size || memcmp(b, "RIFF", 4) || memcmp(b + 8, "WAVE", 4)) { free(b); return none; }
     unsigned ch = 0, rate = 0, bits = 0, tag = 0;
     const unsigned char* data = 0;
     size_t dataLen = 0;
-    for (size_t p = 12; p + 8 <= b.size();) {
-        const unsigned sz = le32(&b[p + 4]);
-        if (!memcmp(&b[p], "fmt ", 4) && p + 8 + 16 <= b.size()) {
-            tag = le16(&b[p + 8]); ch = le16(&b[p + 10]); rate = le32(&b[p + 12]); bits = le16(&b[p + 22]);
-        } else if (!memcmp(&b[p], "data", 4)) {
-            data = &b[p + 8];
+    for (size_t p = 12; p + 8 <= (size_t) size;) {
+        const unsigned sz = le32(b + p + 4);
+        if (!memcmp(b + p, "fmt ", 4) && p + 8 + 16 <= (size_t) size) {
+            tag = le16(b + p + 8); ch = le16(b + p + 10); rate = le32(b + p + 12); bits = le16(b + p + 22);
+        } else if (!memcmp(b + p, "data", 4)) {
+            data = b + p + 8;
             dataLen = sz;
-            if (p + 8 + dataLen > b.size()) dataLen = b.size() - p - 8;
+            if (p + 8 + dataLen > (size_t) size) dataLen = (size_t) size - p - 8;
             break;
         }
         p += 8 + (size_t) sz + (sz & 1);
     }
     if ((tag != 1 && tag != 0xFFFE) || bits != 16 || (ch != 1 && ch != 2) || rate < 8000 || rate > 192000 || !data) {
-        return Pcm();
+        free(b);
+        return none;
     }
     const size_t frames = dataLen / (2 * ch);
-    if (frames == 0) return Pcm();
-    std::vector<int> L(frames), R(frames);
+    if (frames == 0) { free(b); return none; }
+    const double ratio = (double) rate / 32000.0;
+    const size_t outN = (size_t) (frames / ratio);
+    int* L = (int*) malloc(frames * sizeof(int));
+    int* R = (int*) malloc(frames * sizeof(int));
+    long long* cl = (long long*) malloc((frames + 1) * sizeof(long long));
+    long long* cr = (long long*) malloc((frames + 1) * sizeof(long long));
+    short* out = (short*) malloc(outN * 2 * sizeof(short) + 4);
+    if (!L || !R || !cl || !cr || !out || outN == 0) {
+        free(b); free(L); free(R); free(cl); free(cr); free(out);
+        return none;
+    }
+    cl[0] = cr[0] = 0;
     for (size_t i = 0; i < frames; i++) {
         L[i] = (short) le16(data + i * 2 * ch);
         R[i] = ch == 2 ? (short) le16(data + i * 4 + 2) : L[i];
+        cl[i + 1] = cl[i] + L[i];
+        cr[i + 1] = cr[i] + R[i];
     }
-    const double ratio = (double) rate / 32000.0;
-    const size_t outN = (size_t) (frames / ratio);
-    std::shared_ptr<std::vector<short> > out(new std::vector<short>(outN * 2));
-    std::vector<long long> cl(frames + 1, 0), cr(frames + 1, 0);
-    for (size_t i = 0; i < frames; i++) { cl[i + 1] = cl[i] + L[i]; cr[i + 1] = cr[i] + R[i]; }
     for (size_t j = 0; j < outN; j++) {
         int l, r;
         if (ratio < 1.0) {  // subir la frecuencia: interpolacion lineal
@@ -119,30 +131,33 @@ Pcm loadWav(const char* path)
             l = (int) (L[i] + (L[i1] - L[i]) * fr);
             r = (int) (R[i] + (R[i1] - R[i]) * fr);
         } else {  // bajar: promedio de la ventana (filtro de caja)
-            double a = (j - 0.5) * ratio, e = (j + 0.5) * ratio;
+            const double a = (j - 0.5) * ratio, e = (j + 0.5) * ratio;
             size_t ia = a < 0 ? 0 : (size_t) a, ie = e > (double) frames ? frames : (size_t) e;
             if (ie <= ia) ie = ia + 1;
             l = (int) ((cl[ie] - cl[ia]) / (long long) (ie - ia));
             r = (int) ((cr[ie] - cr[ia]) / (long long) (ie - ia));
         }
-        (*out)[j * 2] = (short) l;
-        (*out)[j * 2 + 1] = (short) r;
+        out[j * 2] = (short) l;
+        out[j * 2 + 1] = (short) r;
     }
-    return out;
+    free(b); free(L); free(R); free(cl); free(cr);
+    Pcm res = { out, (int) outN };
+    return res;
 }
 
 // el archivo de la ranura; se vuelve a leer si cambio (importar un sonido nuevo no pide reiniciar)
 Pcm slotPcm(Slot& s)
 {
+    Pcm none = { 0, 0 };
     const char* dir = getenv("RE4_SE_DIR");
-    if (!dir || !*dir) return Pcm();
+    if (!dir || !*dir) return none;
     char path[1024];
     snprintf(path, sizeof path, "%s/%d_%02X.wav", dir, s.blk, s.main);
     struct stat st;
     if (stat(path, &st) != 0) {
-        s.pcm.reset();
+        s.pcm = none;
         s.stamp = -1;
-        return Pcm();
+        return none;
     }
     const long long stamp = (long long) st.st_mtime * 1000003LL + (long long) st.st_size;
     if (stamp != s.stamp) {
@@ -170,13 +185,14 @@ int re4_se_play(int blk, int no, int gain)
         if (!hit) continue;
         std::lock_guard<std::mutex> g(gLock);
         Pcm p = slotPcm(gSlot[k]);
-        if (!p || p->empty()) continue;
+        if (!p.data || p.frames <= 0) continue;
         int slot = -1;
         for (int i = 0; i < kVoices; i++) {
-            if (!gVoice[i].pcm) { slot = i; break; }
+            if (!gVoice[i].data) { slot = i; break; }
         }
         if (slot < 0) slot = 0;
-        gVoice[slot].pcm = p;
+        gVoice[slot].data = p.data;
+        gVoice[slot].frames = p.frames;
         gVoice[slot].pos = 0;
         gVoice[slot].gain = gain < 0 ? 0 : gain > 100 ? 100 : gain;
         gActive = 1;
@@ -194,9 +210,9 @@ void re4_se_mix(short* ring2, short* ring4, unsigned w, unsigned mask, unsigned 
     int any = 0;
     for (int i = 0; i < kVoices; i++) {
         Voice& v = gVoice[i];
-        if (!v.pcm) continue;
-        const int total = (int) (v.pcm->size() / 2);
-        const short* d = &(*v.pcm)[0];
+        if (!v.data) continue;
+        const int total = v.frames;
+        const short* d = v.data;
         for (unsigned f = 0; f < frames && v.pos < total; f++, v.pos++) {
             const unsigned at = (w + f) & mask;
             const int l = d[v.pos * 2] * v.gain / 100, r = d[v.pos * 2 + 1] * v.gain / 100;
@@ -207,13 +223,14 @@ void re4_se_mix(short* ring2, short* ring4, unsigned w, unsigned mask, unsigned 
             ring4[at * 4] = (short) (a < -32768 ? -32768 : a > 32767 ? 32767 : a);
             ring4[at * 4 + 1] = (short) (c < -32768 ? -32768 : c > 32767 ? 32767 : c);
         }
-        if (v.pos >= total) v.pcm.reset(); else any = 1;
+        if (v.pos >= total) v.data = 0; else any = 1;
     }
     gActive = any;
 }
 
 }  // extern "C"
 ''')
+
 
 wr("port/whole/patches/0904-se-override.patch", r"""# Port patch (sonidos del maletin, con los WAV del propio usuario): SndCall pregunta primero a runtime/se_override.cpp
 # si hay un sonido de sustitucion para (bloque, numero); si lo hay lo toca ese modulo (ai.cpp lo mezcla) y el driver no
