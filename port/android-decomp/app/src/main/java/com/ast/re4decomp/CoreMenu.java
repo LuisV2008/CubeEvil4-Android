@@ -2963,12 +2963,20 @@ final class CoreMenu extends Dialog {
   /** "Sonidos del maletin": the player's own WAV files replace two inventory sounds (nothing is bundled). */
   private void soundPack() {
     heading(R.string.ingame_snd_title);
-    MenuLayout.Buttons row = cheatRow(labelledOptions(R.string.ingame_snd_cursor));
-    cellAction(row, s(R.string.ingame_snd_pick), v -> host.importSound(6));
-    MenuLayout.Buttons row2 = cheatRow(labelledOptions(R.string.ingame_snd_tab));
-    cellAction(row2, s(R.string.ingame_snd_pick), v -> host.importSound(10));
-    MenuLayout.Buttons row3 = cheatRow(labelledOptions(R.string.ingame_side_manage));
-    quietRed(cellAction(row3, s(R.string.ingame_snd_clear), v -> host.importSound(0)));
+    MenuLayout.Buttons row0 = cheatRow(labelledOptions(R.string.ingame_snd_move));
+    cellAction(row0, s(R.string.ingame_snd_pick), v -> host.importSound(6));
+    MenuLayout.Buttons row1 = cheatRow(labelledOptions(R.string.ingame_snd_tab));
+    cellAction(row1, s(R.string.ingame_snd_pick), v -> host.importSound(10));
+    MenuLayout.Buttons row2 = cheatRow(labelledOptions(R.string.ingame_snd_comb));
+    cellAction(row2, s(R.string.ingame_snd_pick), v -> host.importSound(39));
+    MenuLayout.Buttons row3 = cheatRow(labelledOptions(R.string.ingame_snd_lift));
+    cellAction(row3, s(R.string.ingame_snd_pick), v -> host.importSound(13));
+    MenuLayout.Buttons row4 = cheatRow(labelledOptions(R.string.ingame_snd_hand));
+    cellAction(row4, s(R.string.ingame_snd_pick), v -> host.importSound(266));
+    MenuLayout.Buttons row5 = cheatRow(labelledOptions(R.string.ingame_snd_rot));
+    cellAction(row5, s(R.string.ingame_snd_pick), v -> host.importSound(11));
+    MenuLayout.Buttons rowX = cheatRow(labelledOptions(R.string.ingame_side_manage));
+    quietRed(cellAction(rowX, s(R.string.ingame_snd_clear), v -> host.importSound(0)));
     help(R.string.ingame_snd_help);
   }
 

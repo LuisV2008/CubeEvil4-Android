@@ -877,13 +877,17 @@
     <string name="ingame_achv_19_text">Libera a un amigo atrapado</string>
     <string name="ingame_achv_20">Ver rojo</string>
     <string name="ingame_achv_20_text">Termina un capítulo en la dificultad Berserker</string>
-    <string name="ingame_snd_title">Sonidos del maletin</string>
-    <string name="ingame_snd_cursor">Sonido: moverse en el maletin</string>
+    <string name="ingame_snd_title">Sonidos personalizados</string>
+    <string name="ingame_snd_move">Sonido: moverse en el maletin</string>
     <string name="ingame_snd_tab">Sonido: cambiar de apartado</string>
+    <string name="ingame_snd_comb">Sonido: combinar objetos</string>
+    <string name="ingame_snd_lift">Sonido: levantar un objeto</string>
+    <string name="ingame_snd_hand">Sonido: mover el objeto en la mano</string>
+    <string name="ingame_snd_rot">Sonido: girar el objeto</string>
     <string name="ingame_snd_pick">Elegir archivo WAV</string>
     <string name="ingame_snd_clear">Quitar mis sonidos</string>
     <string name="ingame_snd_ok">Sonido importado. Suena ya.</string>
     <string name="ingame_snd_bad">Ese archivo no es un WAV de 16 bits.</string>
     <string name="ingame_snd_cleared">Tus sonidos fueron quitados.</string>
-    <string name="ingame_snd_help">Cambia dos sonidos del maletin por archivos WAV tuyos (PCM de 16 bits, mono o estereo). No se incluye nada: usa solo archivos que puedas usar. El segundo sonido tambien suena al moverte por los menus de comandos del maletin.</string>
+    <string name="ingame_snd_help">Cambia sonidos del maletin por archivos WAV tuyos (PCM de 16 bits, mono o estereo). No se incluye nada: usa solo archivos que puedas usar. Algunos sonidos se comparten con otros menus (el de apartado tambien suena en los menus de comandos). Sin archivo para mover el objeto en la mano, usa el sonido de apartado.</string>
 </resources>

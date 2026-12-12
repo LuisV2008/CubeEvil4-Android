@@ -15,9 +15,18 @@
 
 namespace {
 typedef std::shared_ptr<const std::vector<short> > Pcm;  // 32 kHz, estereo intercalado
-struct Slot { int blk; int no; long long stamp; Pcm pcm; };
-Slot gSlot[] = { { 0, 0x06, -1, Pcm() }, { 0, 0x0A, -1, Pcm() } };
-const int kSlots = 2;
+// Una ranura = un archivo <bloque>_<cue principal>.wav, que vale para todos los cues de `no` (0 = fin de la lista).
+// 0x10A = "mover el objeto en la mano" (el parche 0904 cambia ese SndCall de ss_pzzl.cpp; sin archivo suena el 0xA).
+struct Slot { int blk; int main; int no[4]; long long stamp; Pcm pcm; };
+Slot gSlot[] = {
+    { 0, 0x006, { 0x06, 0, 0, 0 }, -1, Pcm() },         // mover el cursor
+    { 0, 0x00A, { 0x0A, 0, 0, 0 }, -1, Pcm() },         // cambiar de apartado
+    { 0, 0x027, { 0x27, 0x28, 0x29, 0 }, -1, Pcm() },   // combinar
+    { 0, 0x00D, { 0x0D, 0, 0, 0 }, -1, Pcm() },         // levantar un objeto
+    { 0, 0x10A, { 0x10A, 0, 0, 0 }, -1, Pcm() },        // mover el objeto en la mano
+    { 0, 0x00B, { 0x0B, 0, 0, 0 }, -1, Pcm() },         // girar el objeto
+};
+const int kSlots = 6;
 struct Voice { Pcm pcm; int pos; int gain; };
 const int kVoices = 6;
 Voice gVoice[kVoices];
@@ -101,7 +110,7 @@ Pcm slotPcm(Slot& s)
     const char* dir = getenv("RE4_SE_DIR");
     if (!dir || !*dir) return Pcm();
     char path[1024];
-    snprintf(path, sizeof path, "%s/%d_%02X.wav", dir, s.blk, s.no);
+    snprintf(path, sizeof path, "%s/%d_%02X.wav", dir, s.blk, s.main);
     struct stat st;
     if (stat(path, &st) != 0) {
         s.pcm.reset();
@@ -123,11 +132,18 @@ extern "C" {
 int re4_se_play(int blk, int no, int gain)
 {
     if (off()) return 0;
-    for (int k = 0; k < kSlots; k++) {
-        if (gSlot[k].blk != blk || gSlot[k].no != no) continue;
+    // primero el cue tal cual; si es 0x1xx (variante) y no hay archivo, el cue de abajo (0x10A -> 0xA)
+    for (int pass = 0; pass < 2; pass++) {
+      const int want = pass == 0 ? no : (no & 0xFF);
+      if (pass == 1 && no < 0x100) break;
+      for (int k = 0; k < kSlots; k++) {
+        if (gSlot[k].blk != blk) continue;
+        bool hit = false;
+        for (int j = 0; j < 4; j++) if (gSlot[k].no[j] && gSlot[k].no[j] == want) hit = true;
+        if (!hit) continue;
         std::lock_guard<std::mutex> g(gLock);
         Pcm p = slotPcm(gSlot[k]);
-        if (!p || p->empty()) return 0;
+        if (!p || p->empty()) continue;
         int slot = -1;
         for (int i = 0; i < kVoices; i++) {
             if (!gVoice[i].pcm) { slot = i; break; }
@@ -138,6 +154,7 @@ int re4_se_play(int blk, int no, int gain)
         gVoice[slot].gain = gain < 0 ? 0 : gain > 100 ? 100 : gain;
         gActive = 1;
         return 1;
+      }
     }
     return 0;
 }
