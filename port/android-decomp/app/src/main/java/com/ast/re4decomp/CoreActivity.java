@@ -327,6 +327,9 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
       REQUEST_EXPORT_ZIP = 6, REQUEST_LANGUAGE_FOLDER = 7, REQUEST_LANGUAGE_ZIP = 8;
   // "Import language pack" (Cheats & Mods, LanguagePacks): who hears the import, its cancel switch; the pack in use now
   private LanguagePacks.Listener languageListener;
+  // "Sonidos del maletin": the player's WAV files (filesDir/se/0_06.wav, 0_0A.wav; runtime/se_override.cpp)
+  private static final int REQUEST_SOUND = 9;
+  private int soundCue;
   private final java.util.concurrent.atomic.AtomicBoolean languageCancel = new java.util.concurrent.atomic.AtomicBoolean();
   private int packNow;  // the id of the language pack the game plays with, 0 none
   // "Import texture pack" (Cheats & Mods, TexturePacks): who hears the import, its cancel switch
@@ -547,6 +550,7 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
       coreSettings += ";RE4_LANGUAGE_PACK=" + LanguagePacks.root(this).getAbsolutePath()
           + ";RE4_LANGUAGE_PACK_ID=" + packNow + ";RE4_LANGUAGE_PACK_ON=" + (packNow != 0 ? 1 : 0);
     }
+    if (!settings.contains("RE4_SE_DIR=")) coreSettings += ";RE4_SE_DIR=" + soundDir().getAbsolutePath();
     Log.i(TAG, LanguagePacks.reportLine(this) + (packNow != 0 ? " (pack " + packNow + " in use)" : ""));
     try {
       CoreBridge.setLanguagePack(packNow != 0 ? LanguagePacks.folder(this, packNow).getAbsolutePath() : "");
@@ -1763,6 +1767,12 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
 
     @Override public void cancelLanguagePackImport() { languageCancel.set(true); }
 
+    @Override public void importSound(int cue) {
+      if (cue == 0) { clearSounds(); return; }
+      soundCue = cue;
+      startForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), REQUEST_SOUND);
+    }
+
     @Override public void leaveLanguagePack(Runnable then) { CoreActivity.this.leaveLanguagePack(then); }
 
     @Override public void cheatsChanged(int bits) {
@@ -2062,6 +2072,8 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
         importTextures(data.getData());
       } else if ((request == REQUEST_LANGUAGE_FOLDER || request == REQUEST_LANGUAGE_ZIP) && data.getData() != null) {
         importLanguage(data.getData(), request == REQUEST_LANGUAGE_FOLDER);
+      } else if (request == REQUEST_SOUND && data.getData() != null) {
+        saveSound(data.getData());
       } else if (request == REQUEST_IMPORT) {
         pendingImports.clear();
         pendingTouch = pendingInstant = pendingSettings = pendingManifest = pendingAchievements = null;
@@ -2137,6 +2149,45 @@ public final class CoreActivity extends Activity implements InputManager.InputDe
 
   /** The chosen language pack (a folder or a ZIP) into the language folder (LanguagePacks.importFrom) on a thread of
    *  its own; the menu hears its progress and its end. */
+  private File soundDir() { return new File(getFilesDir(), "se"); }
+
+  private void clearSounds() {
+    File[] all = soundDir().listFiles();
+    if (all != null) for (File f : all) f.delete();
+    Toast.makeText(this, R.string.ingame_snd_cleared, Toast.LENGTH_SHORT).show();
+  }
+
+  /** Copies the chosen WAV (16-bit PCM) to the sound folder the core reads. */
+  private void saveSound(Uri uri) {
+    File dir = soundDir();
+    dir.mkdirs();
+    File tmp = new File(dir, "tmp.wav");
+    File dst = new File(dir, String.format(java.util.Locale.US, "0_%02X.wav", soundCue));
+    boolean ok = false;
+    try (java.io.InputStream in = getContentResolver().openInputStream(uri); FileOutputStream out = new FileOutputStream(tmp)) {
+      byte[] buf = new byte[16384];
+      long total = 0;
+      int n;
+      while (in != null && (n = in.read(buf)) > 0) { out.write(buf, 0, n); total += n; if (total > (8 << 20)) break; }
+      ok = total > 44 && total <= (8 << 20);
+    } catch (IOException | RuntimeException e) {
+      ok = false;
+    }
+    if (ok) {
+      try (java.io.RandomAccessFile r = new java.io.RandomAccessFile(tmp, "r")) {
+        byte[] h = new byte[36];
+        r.readFully(h);
+        ok = h[0] == 'R' && h[1] == 'I' && h[2] == 'F' && h[3] == 'F' && h[8] == 'W' && h[9] == 'A' && h[10] == 'V' && h[11] == 'E'
+            && (h[34] & 0xFF) == 16;
+      } catch (IOException | RuntimeException e) {
+        ok = false;
+      }
+    }
+    if (ok) ok = tmp.renameTo(dst);
+    if (!ok) tmp.delete();
+    Toast.makeText(this, ok ? R.string.ingame_snd_ok : R.string.ingame_snd_bad, Toast.LENGTH_LONG).show();
+  }
+
   private void importLanguage(Uri uri, boolean folder) {
     final ImportManager imports = ((Re4Application) getApplication()).imports;
     if (LanguagePacks.importing || imports.root == null) return;

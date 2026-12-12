@@ -35,6 +35,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+extern "C" void re4_se_mix(short* ring2, short* ring4, unsigned w, unsigned mask, unsigned frames);
+
 namespace {
 
 typedef unsigned int u32;
@@ -164,6 +166,7 @@ void play(u32 addr, u32 length)
         gSurroundBlocks++;
         gSurroundAt = gBlocks;
     }
+    re4_se_mix(gRing, gRing4, w, kRing - 1, frames);  // replacement sounds (se_override.cpp)
     gWrite.store(w + frames, std::memory_order_release);
 }
 

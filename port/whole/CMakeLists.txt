@@ -259,6 +259,7 @@ string(APPEND RE4_LINK_OBJECTS "runtime=$<TARGET_OBJECTS:re4_platform_obj>\n")
 # that need the game's structures sit here too.
 add_library(re4_formats_obj OBJECT
     runtime/ai.cpp
+    runtime/se_override.cpp
     runtime/alarm.cpp
     runtime/dsp.cpp
     runtime/exi.cpp

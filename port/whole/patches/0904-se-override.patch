@@ -1,0 +1,25 @@
+# Port patch (sonidos del maletin de Requiem, prueba): SndCall pregunta primero a runtime/se_override.cpp si hay un
+# sonido de sustitucion para (bloque, numero); si lo hay lo toca ese modulo (ai.cpp lo mezcla) y el driver no recibe el
+# pedido. Volumen: el de efectos del menu de la app. RE4_SE_OFF=1 lo desactiva.
+--- a/src/game/snd.cpp
++++ b/src/game/snd.cpp
+@@ -710,6 +710,8 @@
+ }
+ 
+ void getCam2SndAngle(f32* pan, f32* span, f32* dist, Vec* pos);
++extern "C" int re4_se_play(int blk, int no, int gain);  /* port (patch 0904): runtime/se_override.cpp */
++extern "C" int re4_sound_volume(int music);        /* port: runtime/sound_volume.cpp */
+ 
+ // Plays SE `no` of block `blk` with pan and volume from the camera and the room's distance curves,
+ // and sends the request to the driver (Snd_iss_req_para). Positional sounds get a SndSurWork so
+@@ -742,6 +744,10 @@
+     if (DbgFlagChk(pG, DBG_SE_STOP)) {
+         return 0;
+     }
++    /* port (patch 0904): replacement sounds (runtime/se_override.cpp) */
++    if (re4_se_play(blk, no, re4_sound_volume(0))) {
++        return 0;
++    }
+     pan_calc = 1;
+     pan_ok = 1;
+     vol_calc = 1;

@@ -170,6 +170,8 @@ final class CoreMenu extends Dialog {
     default void languageListener(LanguagePacks.Listener listener) { }
     /** Stops a running import (nothing of it stays, the pack before stays). */
     default void cancelLanguagePackImport() { }
+    /** "Sonidos del maletin": the file picker for the WAV of cue `cue` (6 or 10), 0 = remove them all. */
+    default void importSound(int cue) { }
     /** Before the pack in use is replaced or deleted: the game restarts in the device's language, then `then` runs. */
     default void leaveLanguagePack(Runnable then) { then.run(); }
     /** The benchmark (Display -> GRAPHICS, below "Dynamic"): the menu closes and the game measures. */
@@ -2954,7 +2956,20 @@ final class CoreMenu extends Dialog {
     if (TexturePacks.importing && host != null) host.textureListener(textureListener);
     help(R.string.ingame_hd_help);
     help(R.string.ingame_hd_groups_help);
+    soundPack();
     if (host != null && host.gameLanguages()) languagePack();
+  }
+
+  /** "Sonidos del maletin": the player's own WAV files replace two inventory sounds (nothing is bundled). */
+  private void soundPack() {
+    heading(R.string.ingame_snd_title);
+    MenuLayout.Buttons row = cheatRow(labelledOptions(R.string.ingame_snd_cursor));
+    cellAction(row, s(R.string.ingame_snd_pick), v -> host.importSound(6));
+    MenuLayout.Buttons row2 = cheatRow(labelledOptions(R.string.ingame_snd_tab));
+    cellAction(row2, s(R.string.ingame_snd_pick), v -> host.importSound(10));
+    MenuLayout.Buttons row3 = cheatRow(labelledOptions(R.string.ingame_side_manage));
+    quietRed(cellAction(row3, s(R.string.ingame_snd_clear), v -> host.importSound(0)));
+    help(R.string.ingame_snd_help);
   }
 
   /** "Language pack" on the Cheats & Mods page (wish of the project owner, 26.11.2026; port/docs/sprachpakete.md):

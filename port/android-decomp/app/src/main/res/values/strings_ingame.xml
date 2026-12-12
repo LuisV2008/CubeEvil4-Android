@@ -893,4 +893,13 @@
     <string name="ingame_achv_19_text">Free a trapped friend</string>
     <string name="ingame_achv_20">Seeing Red</string>
     <string name="ingame_achv_20_text">Finish a chapter on the Berserker difficulty</string>
+    <string name="ingame_snd_title">Inventory sounds</string>
+    <string name="ingame_snd_cursor">Sound: move in the case</string>
+    <string name="ingame_snd_tab">Sound: change case section</string>
+    <string name="ingame_snd_pick">Choose WAV file</string>
+    <string name="ingame_snd_clear">Remove my sounds</string>
+    <string name="ingame_snd_ok">Sound imported. It plays right away.</string>
+    <string name="ingame_snd_bad">That is not a WAV file of 16 bits.</string>
+    <string name="ingame_snd_cleared">Your sounds were removed.</string>
+    <string name="ingame_snd_help">Replace two sounds of the case with WAV files of your own (16-bit PCM, mono or stereo). Nothing is included: use only files you may use. The second sound also plays when you move in the case command menus.</string>
 </resources>
