@@ -2547,15 +2547,24 @@ struct VkRenderer final : GxCore {
     const bool log2 = flareLogEnv && *flareLogEnv == '2';
     const int fw = Lo(kEfbWidth), fh = Lo(kEfbHeight);
     const float sc = Sf(1);
-    float slots[kFlareSlots][4];
+    float slots[kFlareSlots][4], lights[kFlareSlots][4];
     for (int i = 0; i < kFlareSlots; i++) {
       const FlareSlot &sl = flareSlot[i];
       slots[i][0] = sl.x * sc;
       slots[i][1] = sl.y * sc;
       slots[i][2] = sl.z;
-      // state (0 free, 1 seen, 2 new, 3 lost, 4 seen but not yet in 4 pictures) + 8 x the radius in EFB texels
-      slots[i][3] = (sl.lost < 0 ? 0.0f : sl.lost > 0 ? 3.0f : sl.fresh ? 2.0f : sl.age < 4 ? 4.0f : 1.0f) +
+      // state (0 free, 1 seen, 2 new, 3 lost, 4 seen but not yet in 4 pictures, 5 missing for one or two pictures
+      // but still flaring: halos, 1.3.1) + 8 x the radius in EFB texels
+      slots[i][3] = (sl.lost < 0    ? 0.0f
+                     : sl.lost > 0 ? (sl.age >= 4 ? 5.0f : 3.0f)
+                     : sl.fresh    ? 2.0f
+                     : sl.age < 4  ? 4.0f
+                                   : 1.0f) +
                     (sl.lost < 0 ? 0.0f : 8.0f * std::floor(sl.r * sc));
+      // where its light itself is (halos, 1.3.1: the star stays put while the light jitters)
+      lights[i][0] = (flareHalos ? sl.lightX : sl.x) * sc;
+      lights[i][1] = (flareHalos ? sl.lightY : sl.y) * sc;
+      lights[i][2] = lights[i][3] = 0.0f;
     }
     // the picture's depth and colour (MSAA: resolved), as the autofocus reads them
     ResolveDepth();
@@ -2574,6 +2583,7 @@ struct VkRenderer final : GxCore {
     vkCmdSetScissor(cb, 0, 1, &vsc);
     std::vector<std::uint8_t> pc(flareVisFx.constants.bytes, 0);
     PutArray(pc, flareVisFx, "slot", slots, sizeof(slots[0]), kFlareSlots);
+    PutArray(pc, flareVisFx, "light", lights, sizeof(lights[0]), kFlareSlots);
     const float visSize[4] = {static_cast<float>(fw), static_cast<float>(fh), std::max(1.0f, 1.5f * sc),
                               log2 ? 1.0f : 0.0f};
     Put(pc, flareVisFx, "size", visSize);
@@ -2673,7 +2683,7 @@ struct VkRenderer final : GxCore {
     }
     // the first pair into bloomImg[2] (the narrow glow, kept), the others from there into bloomImg[0] (the wide one)
     for (int b = 0; b < look.blurs; b++) {
-      const float spread = look.SpreadOf(b);
+      const float spread = BloomLook::Spread(b);
       std::vector<std::uint8_t> pc(bloomBlurFx.constants.bytes, 0);
       const float h[4] = {spread / float(bw), 0.0f, float(bw), float(bh)};
       Put(pc, bloomBlurFx, "dir", h);
@@ -2695,7 +2705,7 @@ struct VkRenderer final : GxCore {
     Put(pa, bloomAddFx, "region", rf);
     const float size[4] = {float(bw), float(bh), float(f), look.strength};
     Put(pa, bloomAddFx, "size", size);
-    const float glow[4] = {look.core, xfbBrightness, look.damp, look.dampPower};  // y: the game's brightness (1.3.0)
+    const float glow[4] = {look.core, 0.0f, 0.0f, 0.0f};
     Put(pa, bloomAddFx, "glow", glow);
     BindFixedNamed(bloomAddFx, {{"bloom", wide.view, linearClamp}, {"core", bloomImg[2].view, linearClamp}}, pa);
     vkCmdDraw(cb, 4, 1, 0, 0);

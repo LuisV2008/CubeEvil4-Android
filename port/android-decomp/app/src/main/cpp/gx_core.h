@@ -686,6 +686,7 @@ struct GxCore {
   bool flareHalos = true;
   std::uint32_t flareAfter = 0;  // the op offset after the scene's last 3D draw (0: none in this chunk)
   bool flareDone = false;
+  bool flareTracked = false;  // (halos, 1.3.1) this picture's lights already tracked: before the bloom (Run)
   struct FlareCand {
     float x0, y0, x1, y1, z;  // screen box (GameCube EFB pixels) and depth (0..1 as the EFB holds it)
     int draws;
@@ -705,6 +706,9 @@ struct GxCore {
     float ghost = 0.0f;   // its share of the ghosts (0..1, followed smoothly)
     float crowd = 1.0f;   // its glow's share among lights close together (1 / sqrt(their number), followed)
     float size = 0.0f;    // its box's larger side (GameCube pixels, followed)
+    float dragX = 0.0f, dragY = 0.0f;  // (halos) its light's clear move in the picture before (0: none)
+    float mask = 0.0f;    // (halos) how much it holds the bloom back (BloomHalos), following "it flares" softly
+    float lightX = 0.0f, lightY = 0.0f;  // (halos) its light's own centre when last seen
   };
   FlareSlot flareSlot[kFlareSlots];
   bool flareLog = false, flareLog2 = false;  // RE4_GX_FLARE_LOG=1: sources and slots, 2: seen and brightness
@@ -716,6 +720,8 @@ struct GxCore {
   void FlareNote(const Re4GxDraw &d, const Re4GxChunk &chunk, std::uint32_t opAt);
   // The picture's sources onto the tracked slots: near ones merged, each to the slot it was in (nearest within
   // its size), new ones into free slots; a slot not seen fades out where it was and is free after 16 pictures.
+  // With halos (1.3.1) calmer: overlapping draws are one light, a light missing for one or two pictures keeps its
+  // halo, the star does not follow a flame's jitter.
   void FlareTrack();
   // --- bloom (GxRenderer::SetBloom, 0.99.13) -------------------------------------------------------------------
   // After the scene's last 3D draw of the main view (the lens flares' FlareScan: the HUD, texts, fades and menus come
@@ -728,11 +734,6 @@ struct GxCore {
   int bloomLevel = 0;  // 0 off, 1 light, 2 strong
   bool bloomFailed = false, bloomDone = false;
   std::uint32_t bloomAfter = 0;  // the op offset after the scene's last 3D draw (0: no bloom in this chunk)
-  // (1.3.0) The game's brightness option of the last display copy (EfbCopy: the copy filter's sum / 64; 1 the
-  // middle). The display copy brightens everything in the EFB, the bloom's glow as well (at +50 about 1.5 to 1.8
-  // times in the dark parts, a tester: "bloom to be overexposed"); kBloomAddFs lays the glow on through the
-  // inverse of that curve (kCopyFs, the middle way), so after the display copy it is as strong as at the middle.
-  float xfbBrightness = 1.0f;
   struct BloomLook {
     // the threshold from the scene's key (0.99.14, kBloomKeyFs): base + slope * key, within lo .. hi
     float base, slope, lo, hi;
@@ -742,23 +743,14 @@ struct GxCore {
     float keepMax;   // a bloom texel's share of its brightest tap (the rest their mean; 0.99.14)
     float cap, least;  // the budget: the scene's share at full weight above which the bloom scales down, at most to least
     float power;       // a tap's weight: its way from the threshold to white, to this power (0.99.13: 2)
-    // (1.3.0, a tester: "it makes fire too much milky when nearer. Bloom should spread widely") the n-th blur
-    // pair spreads 1 + step * n + curve * n^2 texels a tap (until now 1 + 0.5 n); damp: where the scene itself is a
-    // light (kBloomPickFs: a bloom texel's mean colour from the threshold to white, carried unblurred in the alpha of
-    // the blurs) the glow down to 1 - damp * that^dampPower, so a near flame keeps its colours while the glow around
-    // it stays and a candle of a few pixels (a small share of its texel) keeps its glow
-    float step = 0.5f, curve = 0.0f, damp = 0.0f, dampPower = 1.0f;
-    float SpreadOf(int n) const {
-      const float f = static_cast<float>(n);
-      return 1.0f + step * f + curve * f * f;
-    }
+    static float Spread(int n) { return 1.0f + 0.5f * static_cast<float>(n); }
   };
   static const BloomLook &BloomLookOf(int level);
   // The scene's part of the EFB in the renderer's texels (x, y, w, h): the scissor of the draws now (the main view's,
   // right after its last 3D draw: the letterbox bars outside) within the XF viewport; false when it is too small.
   bool BloomRegion(int out[4]) const;
   // The lights where the lens flares draw a halo (with "Halos + lens flares"): up to 8, x, y, radius in the
-  // renderer's texels, w 1 (unused: 0).
+  // renderer's texels, w how much the bloom is held back there (0..1, FlareSlot::mask; unused: 0).
   void BloomHalos(float out[8][4]) const;
   virtual void BloomPass() = 0;
   // --- real-time shadows of the figures and objects (GxRenderer::SetShadows; every build since 16.11.2026, until
